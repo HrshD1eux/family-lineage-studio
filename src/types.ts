@@ -1,0 +1,48 @@
+export type BirthOrder = '' | 'none' | 'eldest' | 'middle' | 'youngest' | '2nd' | '3rd' | '4th';
+
+export interface PersonInfo {
+  name: string;
+  /** Editable Kruti Dev 010/011 encoded Hindi string (empty = auto-generated from name) */
+  nameKruti: string;
+  dob: string;
+  /** Expired / Death date (used when living is false) */
+  dod?: string;
+  birthTime: string;
+  circa: string;
+  birthOrder: BirthOrder;
+  origin: string;
+  /** Editable Kruti Dev 010/011 encoded village string (empty = auto-generated from origin) */
+  originKruti: string;
+  living: boolean;
+  isUnknown: boolean;
+  notes: string;
+}
+
+export interface TreeNode {
+  id: string;
+  primary: PersonInfo;
+  spouse?: PersonInfo;
+  children: TreeNode[];
+}
+
+export type LineageKey = 'paternal' | 'maternal';
+
+export type LanguageMode = 'en' | 'hi';
+
+export type HindiStyle = 'casual' | 'shudh';
+
+export type ThemeKey = 'editorial' | 'slate' | 'forest' | 'royal';
+
+export type PrintSize = 'A3-landscape' | 'A2-landscape' | 'A4-landscape';
+
+export interface FamilyProject {
+  version: 1;
+  surname: string;
+  surnameKruti: string;
+  enFont?: string;
+  hiFont?: string;
+  hindiStyle?: HindiStyle;
+  updatedAt: string;
+  paternal: TreeNode;
+  maternal: TreeNode;
+}
