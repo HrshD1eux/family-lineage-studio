@@ -44,7 +44,7 @@ import {
   uid,
   updateNode,
 } from './treeUtils';
-import type { FixLineageOptions } from './treeUtils';
+import type { FixLineageOptions, FixLineageSummary } from './treeUtils';
 import type {
   FamilyProject,
   HindiStyle,
@@ -74,6 +74,7 @@ export function App() {
   const [toast, setToast] = useState<string>('');
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [fixIssues, setFixIssues] = useState<string[] | null>(null);
+  const [openFixReport, setOpenFixReport] = useState<FixLineageSummary | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 900 : false
   );
@@ -295,28 +296,41 @@ export function App() {
     notify('Saved plain .json (store inside your encrypted VeraCrypt drive).');
   };
 
-  const applyFixOlderLineage = (opts: FixLineageOptions) => {
+  const applyFixOlderLineage = (opts: FixLineageOptions): FixLineageSummary => {
     const res = fixOlderLineageProject(project, opts);
     setProject(res.project);
     setSelectedId(res.project[lineage].id);
-    const parts: string[] = [];
-    if (res.nodesRepaired > 0) parts.push(`${res.nodesRepaired} field(s)`);
-    if (res.fontsUpdated) parts.push('fonts');
-    if (res.hindiCleared > 0) parts.push(`${res.hindiCleared} Hindi rebuilt`);
-    if (res.ordersReset > 0) parts.push(`${res.ordersReset} sibling orders`);
-    if (res.villagesFilled > 0) parts.push(`${res.villagesFilled} villages`);
-    notify(parts.length > 0 ? `Fixed lineage (${parts.join(', ')}).` : 'Lineage is already up to date.');
+
+    const prior = openFixReport;
+    const merged: FixLineageSummary = {
+      project: res.project,
+      nodesRepaired: res.nodesRepaired + (prior?.nodesRepaired ?? 0),
+      fontsUpdated: res.fontsUpdated || Boolean(prior?.fontsUpdated),
+      hindiCleared: res.hindiCleared + (prior?.hindiCleared ?? 0),
+      villagesFilled: res.villagesFilled + (prior?.villagesFilled ?? 0),
+      ordersReset: res.ordersReset + (prior?.ordersReset ?? 0),
+      changes: [...(prior?.changes ?? []), ...res.changes],
+    };
+    setOpenFixReport(null);
+    notify(
+      merged.changes.length > 0
+        ? `Fixed lineage (${merged.changes.length} update(s)).`
+        : 'Lineage is already up to date.'
+    );
+    return merged;
   };
 
   const loadOpenedProject = (rawParsed: unknown, label: string) => {
     const issues = detectLegacyLineageIssues(rawParsed);
-    const normalized = fixOlderLineageProject(rawParsed).project;
-    setProject(normalized);
-    setSelectedId(normalized[lineage].id);
-    if (issues.length > 0) {
+    const initialFix = fixOlderLineageProject(rawParsed);
+    setProject(initialFix.project);
+    setSelectedId(initialFix.project[lineage].id);
+    if (issues.length > 0 || initialFix.changes.length > 0) {
+      setOpenFixReport(initialFix);
       setFixIssues(issues);
       notify(`Loaded ${label} — review & fix older fields.`);
     } else {
+      setOpenFixReport(null);
       notify(`Loaded ${label}`);
     }
   };
@@ -718,7 +732,10 @@ export function App() {
           </button>
 
           <button
-            onClick={() => setFixIssues(detectLegacyLineageIssues(project))}
+            onClick={() => {
+              setOpenFixReport(null);
+              setFixIssues(detectLegacyLineageIssues(project));
+            }}
             title="Fix & upgrade older lineage files (schema, Hindi text, fonts, sibling order & villages)"
             style={toolBtnStyle}
           >
@@ -978,7 +995,10 @@ export function App() {
         <FixLineageModal
           detectedIssues={fixIssues}
           onApply={applyFixOlderLineage}
-          onClose={() => setFixIssues(null)}
+          onClose={() => {
+            setFixIssues(null);
+            setOpenFixReport(null);
+          }}
         />
       )}
 

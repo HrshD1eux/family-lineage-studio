@@ -335,6 +335,7 @@ export interface FixLineageSummary {
   hindiCleared: number;
   villagesFilled: number;
   ordersReset: number;
+  changes: string[];
 }
 
 const VALID_HI_FONT_KEYS = new Set([
@@ -461,49 +462,79 @@ export function fixOlderLineageProject(
 ): FixLineageSummary {
   const starter = createInitialProject();
   const obj = (rawObj && typeof rawObj === 'object' ? rawObj : {}) as Record<string, unknown>;
+  const changes: string[] = [];
 
   // Support both dual {paternal, maternal} projects and very old single-tree objects {id, primary, children}
   const hasDual = Boolean(obj.paternal || obj.maternal);
+  if (!hasDual && obj.primary) {
+    changes.push('Converted older single-tree format to Paternal + Maternal project.');
+  } else if (hasDual && !obj.maternal) {
+    changes.push('Added missing Maternal lineage branch.');
+  }
   const rawPaternal = hasDual ? obj.paternal : obj.primary ? obj : starter.paternal;
   const rawMaternal = hasDual && obj.maternal ? obj.maternal : starter.maternal;
 
   const rawHiFont = typeof obj.hiFont === 'string' ? obj.hiFont.trim() : '';
   const fontsUpdated = !rawHiFont || (!VALID_HI_FONT_KEYS.has(rawHiFont) && /^(kruti040|bhartiya)/i.test(rawHiFont));
   const hiFont = fontsUpdated ? 'raj07' : rawHiFont;
+  if (fontsUpdated) {
+    changes.push(
+      rawHiFont
+        ? `Upgraded legacy Hindi font preset "${rawHiFont}" → "raj07" (embedded).`
+        : 'Set default Hindi font → "raj07" (embedded RAJ 07).'
+    );
+  }
   const enFont = typeof obj.enFont === 'string' && obj.enFont.trim() ? obj.enFont.trim() : 'georgia';
+  if (!obj.enFont) {
+    changes.push('Set missing English font → "georgia".');
+  }
   const hindiStyle = obj.hindiStyle === 'shudh' ? 'shudh' : 'casual';
+  if (!obj.hindiStyle) {
+    changes.push('Set missing Hindi wording style → "casual".');
+  }
 
   let nodesRepaired = 0;
   let hindiCleared = 0;
   let villagesFilled = 0;
   let ordersReset = 0;
 
-  const repairTree = (rawTree: unknown, fallbackIdPrefix: string): TreeNode => {
+  const repairTree = (rawTree: unknown, fallbackIdPrefix: string, branchLabel: string): TreeNode => {
     const walk = (rawNode: unknown, isRoot: boolean, rootVillage: string, rootVillageKruti: string): TreeNode => {
       const n = (rawNode && typeof rawNode === 'object' ? rawNode : {}) as Partial<TreeNode>;
       const id = typeof n.id === 'string' && n.id.trim() ? n.id : uid(fallbackIdPrefix);
-      if (id !== n.id) nodesRepaired += 1;
+      if (id !== n.id) {
+        nodesRepaired += 1;
+        changes.push(`[${branchLabel}] Added missing node ID (${id}).`);
+      }
 
       const pNorm = normalizePerson(n.primary);
-      if (pNorm.repaired) nodesRepaired += 1;
       const primary = pNorm.person;
+      const memberTag = `[${branchLabel}] "${primary.name}"`;
+      if (pNorm.repaired) {
+        nodesRepaired += 1;
+        changes.push(`${memberTag}: repaired missing fields (DOD / Unknown / metadata).`);
+      }
 
       const effectiveRootVillage = isRoot ? primary.origin.trim() : rootVillage;
       const effectiveRootVillageKruti = isRoot ? primary.originKruti.trim() : rootVillageKruti;
 
-      const cleanPerson = (p: PersonInfo, allowOrderReset: boolean): PersonInfo => {
+      const cleanPerson = (p: PersonInfo, allowOrderReset: boolean, whoLabel: string): PersonInfo => {
         const next = { ...p };
+        const pTag = `[${branchLabel}] ${whoLabel} "${p.name}"`;
         if (opts.rebuildHindi) {
           if (next.nameKruti) {
             next.nameKruti = '';
             hindiCleared += 1;
+            changes.push(`${pTag}: rebuilt cached Hindi name with upgraded converter.`);
           }
           if (next.originKruti) {
             next.originKruti = '';
             hindiCleared += 1;
+            changes.push(`${pTag}: rebuilt cached Hindi village with upgraded converter.`);
           }
           if (next.birthOrderCustomKruti) {
             next.birthOrderCustomKruti = '';
+            changes.push(`${pTag}: rebuilt custom Hindi birth-order label.`);
           }
         }
         if (opts.inheritRootVillage && !isRoot && !next.origin.trim() && effectiveRootVillage) {
@@ -512,20 +543,26 @@ export function fixOlderLineageProject(
             next.originKruti = effectiveRootVillageKruti;
           }
           villagesFilled += 1;
+          changes.push(`${pTag}: filled blank village → "${effectiveRootVillage}".`);
         }
         if (allowOrderReset && opts.resetSiblingOrderToAuto && next.birthOrder !== '' && next.birthOrder !== 'custom') {
+          const prevOrder = next.birthOrder;
           next.birthOrder = '';
           ordersReset += 1;
+          changes.push(`${pTag}: reset sibling position "${prevOrder}" → Auto (Left = Elder/Eldest).`);
         }
         return next;
       };
 
-      const fixedPrimary = cleanPerson(primary, !isRoot);
+      const fixedPrimary = cleanPerson(primary, !isRoot, 'Member');
       let fixedSpouse: PersonInfo | undefined;
       if (n.spouse) {
         const sNorm = normalizePerson(n.spouse);
-        if (sNorm.repaired) nodesRepaired += 1;
-        fixedSpouse = cleanPerson(sNorm.person, false);
+        if (sNorm.repaired) {
+          nodesRepaired += 1;
+          changes.push(`[${branchLabel}] Spouse "${sNorm.person.name}": repaired missing fields.`);
+        }
+        fixedSpouse = cleanPerson(sNorm.person, false, 'Spouse');
       }
 
       const rawChildren = Array.isArray(n.children) ? n.children : [];
@@ -544,13 +581,14 @@ export function fixOlderLineageProject(
     return walk(rawTree, true, '', '');
   };
 
-  const paternal = repairTree(rawPaternal, 'pat');
-  const maternal = repairTree(rawMaternal, 'mat');
+  const paternal = repairTree(rawPaternal, 'pat', 'Paternal');
+  const maternal = repairTree(rawMaternal, 'mat', 'Maternal');
 
   let surnameKruti = typeof obj.surnameKruti === 'string' ? obj.surnameKruti : '';
   if (opts.rebuildHindi && surnameKruti) {
     surnameKruti = '';
     hindiCleared += 1;
+    changes.push('Surname: rebuilt cached Hindi surname override.');
   }
 
   const project: FamilyProject = {
@@ -572,5 +610,6 @@ export function fixOlderLineageProject(
     hindiCleared,
     villagesFilled,
     ordersReset,
+    changes,
   };
 }
