@@ -348,7 +348,7 @@ export function App() {
         setCryptoMode('decrypt');
         return;
       }
-      if ((parsed?.paternal && parsed?.maternal) || parsed?.primary) {
+      if (parsed?.paternal || parsed?.maternal || parsed?.primary) {
         loadOpenedProject(parsed, file.name);
         return;
       }
