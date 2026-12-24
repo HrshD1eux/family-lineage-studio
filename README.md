@@ -70,4 +70,4 @@ GitHub Pages deploys automatically from `main` via GitHub Actions (`.github/work
 ## License
 
 Public Open-Source Repository — **All Rights Reserved** to **HrshD1eux Studio** ([hrshd1eux.vercel.app](https://hrshd1eux.vercel.app/)).
-Source code is publicly inspectable for transparency and personal use; copyright and commercial/redistribution rights remain exclusively reserved. See [LICENSE](./LICENSE) for details.
+Source code is publicly inspectable so you can verify privacy and behavior, but **you may not use it for any commercial purpose or copy any source code, design assets, or contents into another app, website, or program**. See [LICENSE](./LICENSE) for details.

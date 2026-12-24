@@ -56,14 +56,54 @@ import type {
   TreeNode,
 } from './types';
 
+const AUTOSAVE_KEY = 'fls_autosave_v1';
+
+interface AutosavePayload {
+  project: FamilyProject;
+  lineage: LineageKey;
+  selectedId: string | null;
+  themeKey: ThemeKey;
+  lang: LanguageMode;
+  hideSensitive: boolean;
+  printSize: PrintSize;
+}
+
+function loadAutosave(): AutosavePayload | null {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AutosavePayload>;
+    if (!parsed?.project) return null;
+    const normalized = fixOlderLineageProject(parsed.project).project;
+    const lineage: LineageKey = parsed.lineage === 'maternal' ? 'maternal' : 'paternal';
+    const validSelected =
+      parsed.selectedId && findNode(normalized[lineage], parsed.selectedId)
+        ? parsed.selectedId
+        : normalized[lineage].id;
+    return {
+      project: normalized,
+      lineage,
+      selectedId: validSelected,
+      themeKey: parsed.themeKey && parsed.themeKey in THEMES ? parsed.themeKey : 'forest',
+      lang: parsed.lang === 'hi' ? 'hi' : 'en',
+      hideSensitive: Boolean(parsed.hideSensitive),
+      printSize: parsed.printSize || 'A3-landscape',
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
-  const [project, setProject] = useState<FamilyProject>(() => createInitialProject());
-  const [lineage, setLineage] = useState<LineageKey>('paternal');
-  const [selectedId, setSelectedId] = useState<string | null>('pat-gggg');
-  const [themeKey, setThemeKey] = useState<ThemeKey>('forest');
-  const [lang, setLang] = useState<LanguageMode>('en');
-  const [hideSensitive, setHideSensitive] = useState(false);
-  const [printSize, setPrintSize] = useState<PrintSize>('A3-landscape');
+  const savedDraft = useMemo(() => loadAutosave(), []);
+  const [project, setProject] = useState<FamilyProject>(() => savedDraft?.project ?? createInitialProject());
+  const [lineage, setLineage] = useState<LineageKey>(() => savedDraft?.lineage ?? 'paternal');
+  const [selectedId, setSelectedId] = useState<string | null>(() => savedDraft?.selectedId ?? 'pat-gggg');
+  const [themeKey, setThemeKey] = useState<ThemeKey>(() => savedDraft?.themeKey ?? 'forest');
+  const [lang, setLang] = useState<LanguageMode>(() => savedDraft?.lang ?? 'en');
+  const [hideSensitive, setHideSensitive] = useState<boolean>(() => savedDraft?.hideSensitive ?? false);
+  const [printSize, setPrintSize] = useState<PrintSize>(() => savedDraft?.printSize ?? 'A3-landscape');
   const [customFontOpen, setCustomFontOpen] = useState(false);
   const [customFontDraft, setCustomFontDraft] = useState('');
 
@@ -86,6 +126,85 @@ export function App() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  const hasMeaningfulWork = useMemo(() => {
+    return (
+      project.surname !== 'XYZ' ||
+      project.paternal.children.length > 0 ||
+      project.maternal.children.length > 0 ||
+      !project.paternal.primary.isUnknown ||
+      Boolean(project.paternal.primary.origin.trim()) ||
+      !project.maternal.primary.isUnknown
+    );
+  }, [project]);
+
+  const backGuardArmedRef = useRef(false);
+  const lastBackWarnAtRef = useRef(0);
+
+  // Continuously auto-save workspace locally so accidental Back or Refresh never loses work
+  useEffect(() => {
+    const saveDraft = () => {
+      try {
+        const payload: AutosavePayload = {
+          project,
+          lineage,
+          selectedId,
+          themeKey,
+          lang,
+          hideSensitive,
+          printSize,
+        };
+        window.localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(payload));
+      } catch {
+        // Ignore storage quota / private mode errors
+      }
+    };
+    saveDraft();
+    window.addEventListener('pagehide', saveDraft);
+    return () => window.removeEventListener('pagehide', saveDraft);
+  }, [project, lineage, selectedId, themeKey, lang, hideSensitive, printSize]);
+
+  // Warn on accidental refresh/close and intercept accidental first Back navigation while editing
+  useEffect(() => {
+    if (!hasMeaningfulWork) return;
+
+    if (!backGuardArmedRef.current) {
+      try {
+        window.history.pushState({ flsGuard: true }, '');
+        backGuardArmedRef.current = true;
+      } catch {
+        // Ignore sandboxed history errors
+      }
+    }
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const onPopState = () => {
+      const now = Date.now();
+      if (now - lastBackWarnAtRef.current < 2500) {
+        backGuardArmedRef.current = false;
+        return;
+      }
+      lastBackWarnAtRef.current = now;
+      try {
+        window.history.pushState({ flsGuard: true }, '');
+      } catch {
+        // Ignore
+      }
+      setToast('Draft auto-saved locally. Press Back again to leave.');
+      setTimeout(() => setToast((cur) => (cur.startsWith('Draft auto-saved') ? '' : cur)), 2600);
+    };
+
+    window.addEventListener('beforeunload', onBeforeUnload);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      window.removeEventListener('popstate', onPopState);
+    };
+  }, [hasMeaningfulWork]);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -266,6 +385,11 @@ export function App() {
     const fresh = createInitialProject();
     fresh.paternal.id = uid('pat');
     fresh.maternal.id = uid('mat');
+    try {
+      window.localStorage.removeItem(AUTOSAVE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     setProject(fresh);
     setLineage('paternal');
     setSelectedId(fresh.paternal.id);
