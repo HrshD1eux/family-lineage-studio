@@ -12,6 +12,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
+import { ConfirmModal, type DialogState } from './components/ConfirmModal';
 import { CryptoModal } from './components/CryptoModal';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TextImportModal } from './components/TextImportModal';
@@ -66,6 +67,7 @@ export function App() {
   const [pendingCipherText, setPendingCipherText] = useState<string | null>(null);
   const [cryptoErr, setCryptoErr] = useState<string>('');
   const [toast, setToast] = useState<string>('');
+  const [dialog, setDialog] = useState<DialogState | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 900 : false
   );
@@ -227,25 +229,33 @@ export function App() {
     setActiveRoot(moveSibling(activeRoot, selectedId, dir));
   };
 
-  const handleDeleteBranch = () => {
-    if (!selectedId || selectedId === activeRoot.id) return;
-    const target = findNode(activeRoot, selectedId);
-    if (target && target.children.length > 0) {
-      const ok = window.confirm(
-        `Delete "${target.primary.name}" and its ${target.children.length} direct child branch(es)?`
-      );
-      if (!ok) return;
-    }
-    const pruned = deleteNode(activeRoot, selectedId);
+  const performDeleteBranch = (nodeId: string) => {
+    const pruned = deleteNode(activeRoot, nodeId);
     if (pruned) {
       setActiveRoot(pruned);
       setSelectedId(pruned.id);
     }
   };
 
-  const handleNewBlank = () => {
-    const ok = window.confirm('Reset to a clean GGGG-Grandparent starter node?');
-    if (!ok) return;
+  const handleDeleteBranch = () => {
+    if (!selectedId || selectedId === activeRoot.id) return;
+    const targetId = selectedId;
+    const target = findNode(activeRoot, targetId);
+    if (target && target.children.length > 0) {
+      setDialog({
+        kind: 'confirm',
+        title: 'Delete Branch?',
+        message: `Delete "${target.primary.name}" and its ${target.children.length} direct child branch(es)?`,
+        confirmLabel: 'Delete',
+        danger: true,
+        onConfirm: () => performDeleteBranch(targetId),
+      });
+      return;
+    }
+    performDeleteBranch(targetId);
+  };
+
+  const performResetBlank = () => {
     const fresh = createInitialProject();
     fresh.paternal.id = uid('pat');
     fresh.maternal.id = uid('mat');
@@ -253,6 +263,17 @@ export function App() {
     setLineage('paternal');
     setSelectedId(fresh.paternal.id);
     notify('Reset to clean GGGG-Grandparent starter.');
+  };
+
+  const handleNewBlank = () => {
+    setDialog({
+      kind: 'confirm',
+      title: 'Reset Family Lineage?',
+      message: 'Reset to a clean GGGG-Grandparent starter node? Any unsaved changes will be cleared.',
+      confirmLabel: 'Reset',
+      danger: true,
+      onConfirm: performResetBlank,
+    });
   };
 
   const handleSaveJson = () => {
@@ -287,9 +308,17 @@ export function App() {
         notify(`Loaded ${file.name}`);
         return;
       }
-      alert('Unrecognized file format. Choose a .json or .ftree file exported by Lineage Studio.');
+      setDialog({
+        kind: 'alert',
+        title: 'Unrecognized File',
+        message: 'Unrecognized file format. Choose a .json or .ftree file exported by Family Lineage Studio.',
+      });
     } catch {
-      alert('Could not parse file.');
+      setDialog({
+        kind: 'alert',
+        title: 'Import Error',
+        message: 'Could not parse file. Make sure it is valid JSON or an encrypted .ftree archive.',
+      });
     }
   };
 
@@ -364,7 +393,11 @@ export function App() {
       printSize,
     });
     if (!ok) {
-      alert('Pop-up blocked — allow pop-ups for localhost to open the Vector PDF print view.');
+      setDialog({
+        kind: 'alert',
+        title: 'Pop-up Blocked',
+        message: 'Allow pop-ups for this site in your browser settings to open the Vector PDF print preview.',
+      });
     }
   };
 
@@ -904,6 +937,8 @@ export function App() {
           }}
         />
       )}
+
+      {dialog && <ConfirmModal dialog={dialog} onClose={() => setDialog(null)} />}
     </div>
   );
 }

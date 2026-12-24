@@ -283,7 +283,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
       resolvedBirthOrder !== undefined ? resolvedBirthOrder : p.birthOrder,
       lang,
       hindiStyle,
-      olderSibling
+      olderSibling,
+      p
     );
 
     return (

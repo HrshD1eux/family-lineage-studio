@@ -161,11 +161,8 @@ export const HI_FONTS: FontOption[] = [
   { key: 'raj11', label: 'RAJ 11 (Calligraphic)', stack: "'RAJ 11', 'RAJ 07', 'Kruti Dev 011', sans-serif" },
   { key: 'raj14', label: 'RAJ 14 (Tall Formal)', stack: "'RAJ 14', 'RAJ 07', 'Kruti Dev 011', sans-serif" },
   { key: 'kruti010', label: 'Kruti Dev 010 (Fine Print)', stack: "'Kruti Dev 010', 'Kruti Dev 011', sans-serif" },
-  { key: 'kruti040', label: 'Kruti Dev 040 (Wide)', stack: "'Kruti Dev 040', 'Kruti Dev 011', sans-serif" },
   { key: 'kruti050', label: 'Kruti Dev 050 (Compact)', stack: "'Kruti Dev 050', 'Kruti Dev 011', sans-serif" },
   { key: 'kruti100', label: 'Kruti Dev 100 (Display)', stack: "'Kruti Dev 100', 'Kruti Dev 011', sans-serif" },
-  { key: 'bhartiya001', label: 'BHARTIYA HINDI_001', stack: "'BHARTIYA HINDI_001', 'Kruti Dev 011', sans-serif" },
-  { key: 'bhartiya025', label: 'BHARTIYA HINDI_025', stack: "'BHARTIYA HINDI_025', 'Kruti Dev 011', sans-serif" },
 ];
 
 export const DEFAULT_EN_FONT = 'georgia';
@@ -338,15 +335,7 @@ export function computeTreeLayout(root: TreeNode): LayoutResult {
       const totalSibs = m.children.length;
       m.children.forEach((cm, idx) => {
         const rawOrder = cm.node.primary.birthOrder;
-        let autoOrder: BirthOrder = '';
-        if (totalSibs >= 2) {
-          if (idx === 0) autoOrder = 'eldest';
-          else if (idx === totalSibs - 1) autoOrder = 'youngest';
-          else if (idx === 1 && totalSibs === 3) autoOrder = 'middle';
-          else if (idx === 1) autoOrder = '2nd';
-          else if (idx === 2) autoOrder = '3rd';
-          else autoOrder = '4th';
-        }
+        const autoOrder = resolveAutoBirthOrder(idx, totalSibs);
         const effectiveOrder: BirthOrder = rawOrder === 'none' ? 'none' : rawOrder || autoOrder;
 
         let refOlder: PersonInfo | undefined;
@@ -710,34 +699,71 @@ export function wrapLabel(text: string, maxCharsPerLine: number): string[] {
   return lines;
 }
 
+/**
+ * Auto sibling order from left-to-right:
+ * - 2 siblings -> Elder (left), Younger (right)
+ * - 3+ siblings -> Eldest (left), Middle / 2nd / 3rd / 4th, Youngest (right)
+ */
+export function resolveAutoBirthOrder(index: number, total: number): BirthOrder {
+  if (total < 2) return '';
+  if (total === 2) return index === 0 ? 'elder' : 'younger';
+  if (index === 0) return 'eldest';
+  if (index === total - 1) return 'youngest';
+  if (total === 3 && index === 1) return 'middle';
+  if (index === 1) return '2nd';
+  if (index === 2) return '3rd';
+  return '4th';
+}
+
 export function getBirthOrderBadge(
   order: BirthOrder,
   lang: LanguageMode,
   hindiStyle: HindiStyle = 'casual',
-  olderSibling?: PersonInfo
+  olderSibling?: PersonInfo,
+  person?: Pick<PersonInfo, 'birthOrderCustom' | 'birthOrderCustomKruti'>
 ): { label: string; isKruti: boolean; pillW: number } | null {
   if (!order || order === 'none') return null;
 
+  if (order === 'custom') {
+    const rawEn = (person?.birthOrderCustom || '').trim();
+    const rawKd = (person?.birthOrderCustomKruti || '').trim();
+    if (lang === 'en') {
+      if (!rawEn) return null;
+      const label = rawEn;
+      const pillW = Math.min(CARD_W - 18, Math.max(68, Math.round(label.length * 6.3 + 22)));
+      return { label, isKruti: false, pillW };
+    }
+    const label = rawKd ? toKrutiDev(rawEn, rawKd, hindiStyle) : rawEn ? toKrutiDev(rawEn, '', hindiStyle) : '';
+    if (!label) return null;
+    const pillW = Math.min(CARD_W - 18, Math.max(72, Math.round(label.length * 6.0 + 24)));
+    return { label, isKruti: true, pillW };
+  }
+
   if (lang === 'en') {
     let label = order.toUpperCase();
-    if (order === 'eldest') label = 'ELDEST';
-    else if (order === 'middle') label = 'MIDDLE';
-    else if (order === 'youngest') label = 'YOUNGEST';
+    if (order === 'elder') label = 'Elder';
+    else if (order === 'eldest') label = 'Eldest';
+    else if (order === 'middle') label = 'Middle';
+    else if (order === 'younger') label = 'Younger';
+    else if (order === 'youngest') label = 'Youngest';
     const pillW = Math.min(CARD_W - 18, Math.max(68, Math.round(label.length * 6.3 + 22)));
     return { label, isKruti: false, pillW };
   }
 
   let label = '';
   if (hindiStyle === 'shudh') {
-    if (order === 'eldest') label = unicodeToKrutiDev('ज्येष्ठ');
+    if (order === 'elder' || order === 'eldest') label = unicodeToKrutiDev('ज्येष्ठ');
     else if (order === 'middle') label = unicodeToKrutiDev('मध्यम');
+    else if (order === 'younger') label = unicodeToKrutiDev('अनुज');
     else if (order === 'youngest') label = unicodeToKrutiDev('कनिष्ठ');
     else if (order === '2nd') label = unicodeToKrutiDev('द्वितीय');
     else if (order === '3rd') label = unicodeToKrutiDev('तृतीय');
     else if (order === '4th') label = unicodeToKrutiDev('चतुर्थ');
   } else {
-    // Casual conversational Hindi (default): सबसे बड़ा -> [Name] से छोटा -> सबसे छोटा
-    if (order === 'eldest') {
+    // Casual conversational Hindi (default): बड़ा / सबसे बड़ा -> [Name] से छोटा -> सबसे छोटा
+    if (order === 'elder') {
+      label = unicodeToKrutiDev('बड़ा');
+    } else if (order === 'eldest') {
       label = unicodeToKrutiDev('सबसे बड़ा');
     } else if (order === 'youngest') {
       label = unicodeToKrutiDev('सबसे छोटा');
@@ -754,6 +780,8 @@ export function getBirthOrderBadge(
           if (refKd.length > 20) refKd = words[0];
         }
         label = `${refKd} ${unicodeToKrutiDev('से छोटा')}`;
+      } else if (order === 'younger') {
+        label = unicodeToKrutiDev('छोटा');
       } else if (order === 'middle') {
         label = unicodeToKrutiDev('मंझला');
       } else if (order === '2nd') {

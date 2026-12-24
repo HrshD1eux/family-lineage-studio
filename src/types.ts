@@ -1,4 +1,15 @@
-export type BirthOrder = '' | 'none' | 'eldest' | 'middle' | 'youngest' | '2nd' | '3rd' | '4th';
+export type BirthOrder =
+  | ''
+  | 'none'
+  | 'elder'
+  | 'eldest'
+  | 'middle'
+  | 'younger'
+  | 'youngest'
+  | '2nd'
+  | '3rd'
+  | '4th'
+  | 'custom';
 
 export interface PersonInfo {
   name: string;
@@ -10,6 +21,10 @@ export interface PersonInfo {
   birthTime: string;
   circa: string;
   birthOrder: BirthOrder;
+  /** Custom birth-order badge label in English (when birthOrder === 'custom') */
+  birthOrderCustom?: string;
+  /** Custom birth-order badge label in Kruti Dev / Unicode Hindi (when birthOrder === 'custom') */
+  birthOrderCustomKruti?: string;
   origin: string;
   /** Editable Kruti Dev 010/011 encoded village string (empty = auto-generated from origin) */
   originKruti: string;

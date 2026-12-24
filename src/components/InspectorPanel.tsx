@@ -14,7 +14,7 @@ import {
   UserX,
 } from 'lucide-react';
 import { toKrutiDev } from '../hindiTranslit';
-import { resolveFontStack } from '../layoutEngine';
+import { getBirthOrderBadge, resolveAutoBirthOrder, resolveFontStack } from '../layoutEngine';
 import type { BirthOrder, HindiStyle, LanguageMode, PersonInfo, TreeNode } from '../types';
 
 interface InspectorPanelProps {
@@ -42,17 +42,22 @@ const PersonForm: React.FC<{
   badgeColor: string;
   person: PersonInfo;
   isRootPrimary: boolean;
+  siblingPos?: { index: number; total: number } | null;
   rootVillage: string;
   lang: LanguageMode;
   hindiStyle: HindiStyle;
   hiFont?: string;
   onChange: (patch: Partial<PersonInfo>) => void;
   extraAction?: React.ReactNode;
-}> = ({ heading, badgeColor, person, isRootPrimary, rootVillage, lang, hindiStyle, hiFont, onChange, extraAction }) => {
+}> = ({ heading, badgeColor, person, isRootPrimary, siblingPos, rootVillage, lang, hindiStyle, hiFont, onChange, extraAction }) => {
   const autoKrutiName = toKrutiDev(person.name, undefined, hindiStyle);
   const effectiveKrutiName = toKrutiDev(person.name, person.nameKruti, hindiStyle);
   const effectiveKrutiVillage = toKrutiDev(person.origin, person.originKruti, hindiStyle);
   const hiFontStack = resolveFontStack(hiFont, 'hi');
+  const autoOrder = siblingPos ? resolveAutoBirthOrder(siblingPos.index, siblingPos.total) : '';
+  const autoBadgeEn = autoOrder ? getBirthOrderBadge(autoOrder, 'en', hindiStyle, undefined, person) : null;
+  const autoBadgeHi = autoOrder ? getBirthOrderBadge(autoOrder, 'hi', hindiStyle, undefined, person) : null;
+  const customKrutiPreview = toKrutiDev(person.birthOrderCustom || '', person.birthOrderCustomKruti || '', hindiStyle);
 
   return (
     <div
@@ -197,9 +202,9 @@ const PersonForm: React.FC<{
           )}
         </div>
 
-        {!isRootPrimary && (
+        {!isRootPrimary && siblingPos !== undefined && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, gap: 6 }}>
               <label style={{ ...labelStyle, marginBottom: 0 }}>Sibling Position</label>
               <span
                 style={{
@@ -210,9 +215,9 @@ const PersonForm: React.FC<{
                   padding: '2px 7px',
                   borderRadius: 999,
                 }}
-                title="Left child automatically gets Eldest unless overridden"
+                title="Left child automatically gets Elder (2 kids) or Eldest (3+ kids) unless overridden"
               >
-                {hindiStyle === 'casual' ? 'Casual' : 'Shudh'} · Left=Eldest
+                {hindiStyle === 'casual' ? 'Casual' : 'Shudh'} · Left=Elder/Eldest
               </span>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
@@ -220,12 +225,15 @@ const PersonForm: React.FC<{
                 [
                   ['', 'Auto'],
                   ['none', 'Hide'],
+                  ['elder', lang === 'hi' ? (hindiStyle === 'shudh' ? 'ज्येष्ठ' : 'बड़ा') : 'Elder'],
                   ['eldest', lang === 'hi' ? (hindiStyle === 'shudh' ? 'ज्येष्ठ' : 'सबसे बड़ा') : 'Eldest'],
                   ['middle', lang === 'hi' ? (hindiStyle === 'shudh' ? 'मध्यम' : '[बड़े] से छोटा') : 'Middle'],
+                  ['younger', lang === 'hi' ? (hindiStyle === 'shudh' ? 'अनुज' : 'छोटा') : 'Younger'],
                   ['youngest', lang === 'hi' ? (hindiStyle === 'shudh' ? 'कनिष्ठ' : 'सबसे छोटा') : 'Youngest'],
                   ['2nd', lang === 'hi' ? (hindiStyle === 'shudh' ? 'द्वितीय' : 'दूसरा') : '2nd'],
                   ['3rd', lang === 'hi' ? (hindiStyle === 'shudh' ? 'तृतीय' : 'तीसरा') : '3rd'],
                   ['4th', lang === 'hi' ? (hindiStyle === 'shudh' ? 'चतुर्थ' : 'चौथा') : '4th'],
+                  ['custom', 'Custom'],
                 ] as Array<[BirthOrder, string]>
               ).map(([val, lbl]) => {
                 const active = person.birthOrder === val;
@@ -233,7 +241,17 @@ const PersonForm: React.FC<{
                   <button
                     key={val || 'auto'}
                     type="button"
-                    onClick={() => onChange({ birthOrder: val })}
+                    onClick={() => {
+                      if (val === 'custom' && !person.birthOrderCustom && !person.birthOrderCustomKruti) {
+                        onChange({
+                          birthOrder: 'custom',
+                          birthOrderCustom: autoBadgeEn?.label || '',
+                          birthOrderCustomKruti: autoBadgeHi?.label || '',
+                        });
+                      } else {
+                        onChange({ birthOrder: val });
+                      }
+                    }}
                     style={{
                       padding: '4px 8px',
                       borderRadius: 6,
@@ -250,6 +268,130 @@ const PersonForm: React.FC<{
                 );
               })}
             </div>
+
+            {person.birthOrder === '' && siblingPos && siblingPos.total >= 2 && (
+              <div
+                style={{
+                  marginTop: 6,
+                  padding: '5px 8px',
+                  borderRadius: 7,
+                  background: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 6,
+                  fontSize: 11,
+                  color: '#334155',
+                }}
+              >
+                <span>
+                  Auto #{siblingPos.index + 1}/{siblingPos.total}:{' '}
+                  <strong style={{ color: '#0f172a' }}>
+                    {lang === 'en' ? autoBadgeEn?.label || '—' : null}
+                  </strong>
+                  {lang === 'hi' && autoBadgeHi?.label && (
+                    <span style={{ fontFamily: hiFontStack, fontSize: '12.5pt', color: '#0f172a' }}>
+                      {autoBadgeHi.label}
+                    </span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onChange({
+                      birthOrder: 'custom',
+                      birthOrderCustom: autoBadgeEn?.label || '',
+                      birthOrderCustomKruti: autoBadgeHi?.label || '',
+                    })
+                  }
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: 6,
+                    padding: '2px 7px',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    color: '#0f766e',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  Edit Manually
+                </button>
+              </div>
+            )}
+
+            {person.birthOrder === 'custom' && (
+              <div
+                style={{
+                  marginTop: 6,
+                  padding: 8,
+                  borderRadius: 8,
+                  background: '#fcfaf5',
+                  border: '1px solid #e7decb',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div>
+                  <label style={labelStyle}>Custom Position Label (English)</label>
+                  <input
+                    value={person.birthOrderCustom || ''}
+                    onChange={(e) => onChange({ birthOrderCustom: e.target.value })}
+                    placeholder="e.g., Elder, Eldest Son, 2nd Twin"
+                    style={inputStyle}
+                  />
+                </div>
+                {(lang === 'hi' || Boolean(person.birthOrderCustomKruti)) && (
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <label style={labelStyle}>Custom Position (Hindi / Kruti Dev)</label>
+                      {person.birthOrderCustomKruti && (
+                        <button
+                          type="button"
+                          onClick={() => onChange({ birthOrderCustomKruti: '' })}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#0f766e',
+                            fontSize: 10,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            marginBottom: 4,
+                          }}
+                        >
+                          Reset Auto
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      value={person.birthOrderCustomKruti ?? toKrutiDev(person.birthOrderCustom || '', undefined, hindiStyle)}
+                      onChange={(e) => onChange({ birthOrderCustomKruti: e.target.value })}
+                      placeholder="Type Unicode Hindi or Kruti Dev"
+                      style={{ ...inputStyle, fontFamily: 'Consolas, monospace', fontSize: 11.5 }}
+                    />
+                    {customKrutiPreview && (
+                      <div
+                        style={{
+                          marginTop: 4,
+                          padding: '4px 8px',
+                          background: '#ffffff',
+                          border: '1px dashed #cbd5e1',
+                          borderRadius: 6,
+                          fontFamily: hiFontStack,
+                          fontSize: '13pt',
+                          color: '#0f172a',
+                        }}
+                      >
+                        {customKrutiPreview}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -518,6 +660,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               badgeColor="#9a3412"
               person={node.primary}
               isRootPrimary={isRoot}
+              siblingPos={siblingPos}
               rootVillage={rootVillage}
               lang={lang}
               hindiStyle={hindiStyle}

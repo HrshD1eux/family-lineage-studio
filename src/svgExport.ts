@@ -122,7 +122,8 @@ function renderPlaqueSvg(
     resolvedBirthOrder !== undefined ? resolvedBirthOrder : p.birthOrder,
     lang,
     hindiStyle,
-    olderSibling
+    olderSibling,
+    p
   );
   const orderBadge = badge
     ? `<g>
@@ -580,12 +581,15 @@ export function printVectorPdf(opts: {
   const win = window.open('', '_blank', 'width=1200,height=820');
   if (!win) return false;
 
+  const fontsCssHref = new URL('./fonts.css', window.location.href).href;
+
   win.document.open();
   win.document.write(`<!doctype html>
 <html>
 <head>
   <meta charset="utf-8" />
   <title>${escapeXml(opts.surname || 'XYZ')} Family Lineage — Vector Print</title>
+  <link rel="stylesheet" href="${escapeXml(fontsCssHref)}" />
   <style>
     @page { size: ${pageSizeCss}; margin: 6mm; }
     * { box-sizing: border-box; margin: 0; padding: 0; }

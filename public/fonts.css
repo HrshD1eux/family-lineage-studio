@@ -1,0 +1,63 @@
+@font-face {
+  font-family: 'RAJ 07';
+  src: url('./fonts/raj-07.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kruti Dev 011';
+  src: url('./fonts/kruti-dev-011.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RAJ 04';
+  src: url('./fonts/raj-04.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RAJ 11';
+  src: url('./fonts/raj-11.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'RAJ 14';
+  src: url('./fonts/raj-14.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kruti Dev 010';
+  src: url('./fonts/kruti-dev-010.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kruti Dev 050';
+  src: url('./fonts/kruti-dev-050.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Kruti Dev 100';
+  src: url('./fonts/kruti-dev-100.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
