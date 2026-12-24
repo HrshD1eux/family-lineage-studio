@@ -69,5 +69,5 @@ GitHub Pages deploys automatically from `main` via GitHub Actions (`.github/work
 
 ## License
 
-Copyright © 2026 **HrshD1eux Studio** ([hrshd1eux.vercel.app](https://hrshd1eux.vercel.app/)).
-**All Rights Reserved.** See [LICENSE](./LICENSE) for details.
+Public Open-Source Repository — **All Rights Reserved** to **HrshD1eux Studio** ([hrshd1eux.vercel.app](https://hrshd1eux.vercel.app/)).
+Source code is publicly inspectable for transparency and personal use; copyright and commercial/redistribution rights remain exclusively reserved. See [LICENSE](./LICENSE) for details.

@@ -22,4 +22,4 @@ Family Lineage Studio lets users visually create, edit, and export multi-generat
 - **Mobile Responsive:** Touch drag pan, 2-finger pinch-to-zoom, collapsible mobile tools drawer, and full-width inspector tab.
 
 ## License
-Copyright (c) 2026 HrshD1eux Studio. All Rights Reserved.
+Public Open-Source Repository — Copyright (c) 2026 HrshD1eux Studio (https://hrshd1eux.vercel.app/). All Rights Reserved.
