@@ -2,6 +2,7 @@ import {
   BRAND_LOGO_PATH,
   CARD_H,
   CARD_W,
+  COUPLE_GAP,
   EN_META_PX,
   EN_NAME_PX,
   EN_PILL_PX,
@@ -53,10 +54,25 @@ function renderPlaqueSvg(
   activeFontStack: string,
   hideSensitive: boolean,
   olderSibling?: PersonInfo,
-  resolvedBirthOrder?: PersonInfo['birthOrder']
+  resolvedBirthOrder?: PersonInfo['birthOrder'],
+  isSpouse = false
 ): string {
-  const fill = p.isUnknown ? palette.unknownBg : 'url(#svg-plaque-face)';
-  const stroke = p.isUnknown ? palette.unknownBorder : palette.cardBorder;
+  const fill = p.isUnknown
+    ? isSpouse
+      ? palette.spouseUnknownBg
+      : palette.unknownBg
+    : isSpouse
+    ? 'url(#svg-spouse-face)'
+    : 'url(#svg-plaque-face)';
+  const stroke = p.isUnknown
+    ? isSpouse
+      ? palette.spouseBorder
+      : palette.unknownBorder
+    : isSpouse
+    ? palette.spouseBorder
+    : palette.cardBorder;
+  const innerLineStroke = isSpouse ? palette.spouseInnerLine : palette.cardInnerLine;
+  const gemAccent = isSpouse ? palette.spouseAccent : palette.accent;
   const dash = p.isUnknown ? ' stroke-dasharray="5 3.5"' : '';
   const cx = x + CARD_W / 2;
 
@@ -134,7 +150,7 @@ function renderPlaqueSvg(
       </g>`
     : !p.isUnknown
     ? `<g>
-        <polygon points="${cx},${y - 4.5} ${cx + 5.5},${y} ${cx},${y + 4.5} ${cx - 5.5},${y}" fill="${palette.accent}" stroke="${palette.frameOuter}" stroke-width="0.6" />
+        <polygon points="${cx},${y - 4.5} ${cx + 5.5},${y} ${cx},${y + 4.5} ${cx - 5.5},${y}" fill="${gemAccent}" stroke="${palette.frameOuter}" stroke-width="0.6" />
         <polygon points="${cx},${y - 4.5} ${cx},${y} ${cx - 5.5},${y}" fill="#FFFFFF" opacity="0.35" />
       </g>`
     : '';
@@ -148,7 +164,7 @@ function renderPlaqueSvg(
       ]
         .map(
           ([sx, sy]) => `<circle cx="${sx + 0.8}" cy="${sy + 1.0}" r="2.8" fill="${palette.frameOuter}" opacity="0.22" />
-       <circle cx="${sx}" cy="${sy}" r="2.8" fill="${palette.bgTint}" stroke="${palette.cardInnerLine}" stroke-width="0.6" />
+       <circle cx="${sx}" cy="${sy}" r="2.8" fill="${isSpouse ? palette.spouseBg : palette.bgTint}" stroke="${innerLineStroke}" stroke-width="0.6" />
        <circle cx="${sx}" cy="${sy}" r="2.0" fill="url(#svg-fl-core)" stroke="${palette.frameOuter}" stroke-width="0.45" />
        <circle cx="${sx - 0.6}" cy="${sy - 0.6}" r="0.55" fill="#FFFFFF" opacity="0.9" />`
         )
@@ -156,7 +172,7 @@ function renderPlaqueSvg(
     : '';
 
   const bevelEdgeSvg = !p.isUnknown
-    ? `<path d="${bevelPath}" fill="url(#svg-plaque-edge)" stroke="${palette.frameOuter}" stroke-width="0.8" opacity="0.82" />`
+    ? `<path d="${bevelPath}" fill="${isSpouse ? 'url(#svg-spouse-edge)' : 'url(#svg-plaque-edge)'}" stroke="${isSpouse ? palette.spouseBorder : palette.frameOuter}" stroke-width="0.8" opacity="0.82" />`
     : '';
 
   const glossSvg = !p.isUnknown
@@ -167,7 +183,7 @@ function renderPlaqueSvg(
     ? `<path d="${innerHiPath}" fill="none" stroke="#FFFFFF" stroke-width="1.25" opacity="0.95" />`
     : '';
 
-  const rimStroke = p.isUnknown ? stroke : 'url(#svg-plaque-rim)';
+  const rimStroke = p.isUnknown ? stroke : isSpouse ? 'url(#svg-spouse-rim)' : 'url(#svg-plaque-rim)';
 
   return `<g>
       <path d="${shadowDeep}" fill="${palette.frameOuter}" opacity="0.075" />
@@ -177,7 +193,7 @@ function renderPlaqueSvg(
       <path d="${outerPath}" fill="${fill}" stroke="${rimStroke}" stroke-width="1.85"${dash} />
       ${glossSvg}
       ${innerHighlight}
-      <path d="${innerPath}" fill="none" stroke="${palette.cardInnerLine}" stroke-width="1.0"${dash} />
+      <path d="${innerPath}" fill="none" stroke="${innerLineStroke}" stroke-width="1.0"${dash} />
       ${studs}
       ${orderBadge}
       ${textSvg}
@@ -253,14 +269,28 @@ export function generateStandaloneSvg(opts: {
       <stop offset="72%" stop-color="#FFFFFF" />
       <stop offset="100%" stop-color="${palette.bandOdd}" />
     </linearGradient>
+    <linearGradient id="svg-spouse-face" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${palette.spouseBg}" />
+      <stop offset="68%" stop-color="${palette.spouseBg}" />
+      <stop offset="100%" stop-color="${palette.spouseBgEnd}" />
+    </linearGradient>
     <linearGradient id="svg-plaque-edge" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${palette.frameInner}" />
       <stop offset="100%" stop-color="${palette.frameOuter}" />
+    </linearGradient>
+    <linearGradient id="svg-spouse-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${palette.spouseInnerLine}" />
+      <stop offset="100%" stop-color="${palette.spouseBorder}" />
     </linearGradient>
     <linearGradient id="svg-plaque-rim" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="${palette.frameInner}" />
       <stop offset="50%" stop-color="${palette.cardBorder}" />
       <stop offset="100%" stop-color="${palette.frameOuter}" />
+    </linearGradient>
+    <linearGradient id="svg-spouse-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${palette.spouseInnerLine}" />
+      <stop offset="50%" stop-color="${palette.spouseBorder}" />
+      <stop offset="100%" stop-color="${palette.spouseAccent}" />
     </linearGradient>
     <linearGradient id="svg-plaque-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85" />
@@ -443,22 +473,35 @@ export function generateStandaloneSvg(opts: {
       );
       if (!pn.node.spouse || pn.spouseX === undefined) return pSvg;
 
-      const sSvg = renderPlaqueSvg(pn.node.spouse, pn.spouseX, pn.y, palette, lang, hindiStyle, activeFontStack, hideSensitive);
+      const sSvg = renderPlaqueSvg(
+        pn.node.spouse,
+        pn.spouseX,
+        pn.y,
+        palette,
+        lang,
+        hindiStyle,
+        activeFontStack,
+        hideSensitive,
+        undefined,
+        undefined,
+        true
+      );
       const bx1 = pn.primaryX + CARD_W;
       const bx2 = pn.spouseX;
       const midX = (bx1 + bx2) / 2;
       const by = pn.y + CARD_H / 2;
+      const couplePlate = `<rect x="${pn.primaryX - 10}" y="${pn.y - 12}" width="${CARD_W * 2 + COUPLE_GAP + 20}" height="${CARD_H + 24}" rx="16" fill="${palette.couplePlateFill}" fill-opacity="0.48" stroke="${palette.couplePlateStroke}" stroke-width="1.05" stroke-dasharray="4 3" />`;
       const bridge = `<g>
-        <line x1="${bx1}" y1="${by - 2}" x2="${bx2}" y2="${by - 2}" stroke="${palette.connector}" stroke-width="1.3" />
-        <line x1="${bx1}" y1="${by + 2}" x2="${bx2}" y2="${by + 2}" stroke="${palette.connector}" stroke-width="1.3" />
+        <line x1="${bx1}" y1="${by - 2}" x2="${bx2}" y2="${by - 2}" stroke="${palette.connector}" stroke-width="1.4" />
+        <line x1="${bx1}" y1="${by + 2}" x2="${bx2}" y2="${by + 2}" stroke="${palette.spouseBorder}" stroke-width="1.4" />
         <circle cx="${midX - 4}" cy="${by + 1.8}" r="8.5" fill="${palette.frameOuter}" opacity="0.18" />
         <circle cx="${midX + 6}" cy="${by + 1.8}" r="8.5" fill="${palette.frameOuter}" opacity="0.18" />
-        <circle cx="${midX - 5}" cy="${by}" r="8.5" fill="url(#svg-pill-face)" stroke="${palette.accent}" stroke-width="1.6" />
-        <circle cx="${midX + 5}" cy="${by}" r="8.5" fill="none" stroke="${palette.accentGold}" stroke-width="1.6" />
+        <circle cx="${midX - 5}" cy="${by}" r="8.5" fill="url(#svg-pill-face)" stroke="${palette.accent}" stroke-width="1.65" />
+        <circle cx="${midX + 5}" cy="${by}" r="8.5" fill="${palette.spouseBg}" fill-opacity="0.7" stroke="${palette.spouseBorder}" stroke-width="1.65" />
         <circle cx="${midX}" cy="${by}" r="2.8" fill="url(#svg-fl-core)" stroke="${palette.frameOuter}" stroke-width="0.5" />
       </g>`;
 
-      return `<g id="node-${escapeXml(pn.node.id)}">\n      ${pSvg}\n      ${bridge}\n      ${sSvg}\n    </g>`;
+      return `<g id="node-${escapeXml(pn.node.id)}">\n      ${couplePlate}\n      ${pSvg}\n      ${bridge}\n      ${sSvg}\n    </g>`;
     })
     .join('\n    ');
 

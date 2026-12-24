@@ -25,6 +25,14 @@ export interface ThemePalette {
   connectorHalo: string;
   livingDot: string;
   livingBg: string;
+  spouseBg: string;
+  spouseBgEnd: string;
+  spouseBorder: string;
+  spouseInnerLine: string;
+  spouseAccent: string;
+  spouseUnknownBg: string;
+  couplePlateFill: string;
+  couplePlateStroke: string;
 }
 
 export const THEMES: Record<ThemeKey, ThemePalette> = {
@@ -52,6 +60,14 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     connectorHalo: '#DFE9DC',
     livingDot: '#16A34A',
     livingBg: '#DCFCE7',
+    spouseBg: '#FDF8EC',
+    spouseBgEnd: '#F3E5C2',
+    spouseBorder: '#9A7D32',
+    spouseInnerLine: '#E2CFA0',
+    spouseAccent: '#8C6D1F',
+    spouseUnknownBg: '#FAF4E4',
+    couplePlateFill: '#DFEAD9',
+    couplePlateStroke: '#7FA185',
   },
   editorial: {
     key: 'editorial',
@@ -77,6 +93,14 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     connectorHalo: '#E9DEC8',
     livingDot: '#15803D',
     livingBg: '#DCFCE7',
+    spouseBg: '#FDF5F3',
+    spouseBgEnd: '#F4DED9',
+    spouseBorder: '#9A3412',
+    spouseInnerLine: '#E4BEB5',
+    spouseAccent: '#9A3412',
+    spouseUnknownBg: '#FAF0EE',
+    couplePlateFill: '#EAE0CA',
+    couplePlateStroke: '#B8955A',
   },
   royal: {
     key: 'royal',
@@ -102,6 +126,14 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     connectorHalo: '#ECD7D0',
     livingDot: '#15803D',
     livingBg: '#DCFCE7',
+    spouseBg: '#FEF9EC',
+    spouseBgEnd: '#F6E7C2',
+    spouseBorder: '#B4833E',
+    spouseInnerLine: '#E6CFA0',
+    spouseAccent: '#92631F',
+    spouseUnknownBg: '#FAF3E2',
+    couplePlateFill: '#EBDDD6',
+    couplePlateStroke: '#C59B5F',
   },
   slate: {
     key: 'slate',
@@ -127,6 +159,14 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     connectorHalo: '#DCE4EE',
     livingDot: '#0D9488',
     livingBg: '#CCFBF1',
+    spouseBg: '#F0FAF8',
+    spouseBgEnd: '#D6EFEA',
+    spouseBorder: '#0F766E',
+    spouseInnerLine: '#A7D7CE',
+    spouseAccent: '#0F766E',
+    spouseUnknownBg: '#EDF7F5',
+    couplePlateFill: '#DCE4EE',
+    couplePlateStroke: '#7C8FA6',
   },
 };
 

@@ -4,6 +4,7 @@ import {
   BRAND_LOGO_PATH,
   CARD_H,
   CARD_W,
+  COUPLE_GAP,
   EN_META_PX,
   EN_NAME_PX,
   EN_PILL_PX,
@@ -244,9 +245,29 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
     roleTag: string,
     isSelected: boolean,
     olderSibling?: PersonInfo,
-    resolvedBirthOrder?: PersonInfo['birthOrder']
+    resolvedBirthOrder?: PersonInfo['birthOrder'],
+    isSpouse = false
   ) => {
-    const fill = p.isUnknown ? palette.unknownBg : 'url(#tc-plaque-face)';
+    const fill = p.isUnknown
+      ? isSpouse
+        ? palette.spouseUnknownBg
+        : palette.unknownBg
+      : isSpouse
+      ? 'url(#tc-spouse-face)'
+      : 'url(#tc-plaque-face)';
+    const rimStroke = isSelected
+      ? isSpouse
+        ? palette.spouseBorder
+        : palette.accent
+      : p.isUnknown
+      ? isSpouse
+        ? palette.spouseBorder
+        : palette.unknownBorder
+      : isSpouse
+      ? 'url(#tc-spouse-rim)'
+      : 'url(#tc-plaque-rim)';
+    const innerLineStroke = isSpouse ? palette.spouseInnerLine : palette.cardInnerLine;
+    const gemAccent = isSpouse ? palette.spouseAccent : palette.accent;
     const dash = p.isUnknown ? '5 3.5' : undefined;
     const cx = x + CARD_W / 2;
 
@@ -307,8 +328,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
         {!p.isUnknown && (
           <path
             d={bevelPath}
-            fill="url(#tc-plaque-edge)"
-            stroke={palette.frameOuter}
+            fill={isSpouse ? 'url(#tc-spouse-edge)' : 'url(#tc-plaque-edge)'}
+            stroke={isSpouse ? palette.spouseBorder : palette.frameOuter}
             strokeWidth={0.8}
             opacity={0.82}
           />
@@ -318,7 +339,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
         <path
           d={outerPath}
           fill={fill}
-          stroke={isSelected ? palette.accent : p.isUnknown ? palette.unknownBorder : 'url(#tc-plaque-rim)'}
+          stroke={rimStroke}
           strokeWidth={isSelected ? 2.4 : 1.85}
           strokeDasharray={dash}
         />
@@ -339,7 +360,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
         <path
           d={innerPath}
           fill="none"
-          stroke={palette.cardInnerLine}
+          stroke={innerLineStroke}
           strokeWidth={1.0}
           strokeDasharray={dash}
         />
@@ -354,7 +375,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             ].map(([sx, sy], si) => (
               <g key={`stud-${si}`}>
                 <circle cx={sx + 0.8} cy={sy + 1.0} r={2.8} fill={palette.frameOuter} opacity={0.22} />
-                <circle cx={sx} cy={sy} r={2.8} fill={palette.bgTint} stroke={palette.cardInnerLine} strokeWidth={0.6} />
+                <circle cx={sx} cy={sy} r={2.8} fill={isSpouse ? palette.spouseBg : palette.bgTint} stroke={innerLineStroke} strokeWidth={0.6} />
                 <circle cx={sx} cy={sy} r={2.0} fill="url(#tc-fl-core)" stroke={palette.frameOuter} strokeWidth={0.45} />
                 <circle cx={sx - 0.6} cy={sy - 0.6} r={0.55} fill="#FFFFFF" opacity={0.9} />
               </g>
@@ -409,7 +430,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
           <g>
             <polygon
               points={`${cx},${y - 4.5} ${cx + 5.5},${y} ${cx},${y + 4.5} ${cx - 5.5},${y}`}
-              fill={palette.accent}
+              fill={gemAccent}
               stroke={palette.frameOuter}
               strokeWidth={0.6}
             />
@@ -429,8 +450,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
           fontSize={7.5}
           fontWeight={700}
           letterSpacing={0.5}
-          fill={palette.textMuted}
-          opacity={0.75}
+          fill={isSpouse ? palette.spouseAccent : palette.textMuted}
+          opacity={isSpouse ? 0.9 : 0.75}
         >
           G{depth + 1} · {roleTag}
         </text>
@@ -614,14 +635,28 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               <stop offset="72%" stopColor="#FFFFFF" />
               <stop offset="100%" stopColor={palette.bandOdd} />
             </linearGradient>
+            <linearGradient id="tc-spouse-face" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.spouseBg} />
+              <stop offset="68%" stopColor={palette.spouseBg} />
+              <stop offset="100%" stopColor={palette.spouseBgEnd} />
+            </linearGradient>
             <linearGradient id="tc-plaque-edge" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={palette.frameInner} />
               <stop offset="100%" stopColor={palette.frameOuter} />
+            </linearGradient>
+            <linearGradient id="tc-spouse-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.spouseInnerLine} />
+              <stop offset="100%" stopColor={palette.spouseBorder} />
             </linearGradient>
             <linearGradient id="tc-plaque-rim" x1="0%" y1="0%" x2="100%" y2="100%">
               <stop offset="0%" stopColor={palette.frameInner} />
               <stop offset="50%" stopColor={palette.cardBorder} />
               <stop offset="100%" stopColor={palette.frameOuter} />
+            </linearGradient>
+            <linearGradient id="tc-spouse-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.spouseInnerLine} />
+              <stop offset="50%" stopColor={palette.spouseBorder} />
+              <stop offset="100%" stopColor={palette.spouseAccent} />
             </linearGradient>
             <linearGradient id="tc-plaque-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.85} />
@@ -1079,6 +1114,21 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                   if (!dragRef.current.moved) onSelect(pn.node.id);
                 }}
               >
+                {pn.node.spouse && pn.spouseX !== undefined && (
+                  <rect
+                    x={pn.primaryX - 10}
+                    y={pn.y - 12}
+                    width={CARD_W * 2 + COUPLE_GAP + 20}
+                    height={CARD_H + 24}
+                    rx={16}
+                    fill={palette.couplePlateFill}
+                    fillOpacity={0.48}
+                    stroke={isSelected ? palette.accent : palette.couplePlateStroke}
+                    strokeWidth={isSelected ? 1.6 : 1.05}
+                    strokeDasharray="4 3"
+                  />
+                )}
+
                 {renderPlaque(
                   pn.node.primary,
                   pn.primaryX,
@@ -1087,7 +1137,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                   'LINEAGE',
                   isSelected,
                   pn.olderSibling,
-                  pn.resolvedBirthOrder
+                  pn.resolvedBirthOrder,
+                  false
                 )}
 
                 {pn.node.spouse && pn.spouseX !== undefined && (
@@ -1098,22 +1149,22 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       x2={pn.spouseX}
                       y2={midY - 2}
                       stroke={palette.connector}
-                      strokeWidth={1.3}
+                      strokeWidth={1.4}
                     />
                     <line
                       x1={pn.primaryX + CARD_W}
                       y1={midY + 2}
                       x2={pn.spouseX}
                       y2={midY + 2}
-                      stroke={palette.connector}
-                      strokeWidth={1.3}
+                      stroke={palette.spouseBorder}
+                      strokeWidth={1.4}
                     />
                     <circle cx={midX - 4} cy={midY + 1.8} r={8.5} fill={palette.frameOuter} opacity={0.18} />
                     <circle cx={midX + 6} cy={midY + 1.8} r={8.5} fill={palette.frameOuter} opacity={0.18} />
-                    <circle cx={midX - 5} cy={midY} r={8.5} fill="url(#tc-pill-face)" stroke={palette.accent} strokeWidth={1.6} />
-                    <circle cx={midX + 5} cy={midY} r={8.5} fill="none" stroke={palette.accentGold} strokeWidth={1.6} />
+                    <circle cx={midX - 5} cy={midY} r={8.5} fill="url(#tc-pill-face)" stroke={palette.accent} strokeWidth={1.65} />
+                    <circle cx={midX + 5} cy={midY} r={8.5} fill={palette.spouseBg} fillOpacity={0.7} stroke={palette.spouseBorder} strokeWidth={1.65} />
                     <circle cx={midX} cy={midY} r={2.8} fill="url(#tc-fl-core)" stroke={palette.frameOuter} strokeWidth={0.5} />
-                    {renderPlaque(pn.node.spouse, pn.spouseX, pn.y, pn.depth, 'SPOUSE', isSelected)}
+                    {renderPlaque(pn.node.spouse, pn.spouseX, pn.y, pn.depth, 'SPOUSE', isSelected, undefined, undefined, true)}
                   </>
                 )}
 
