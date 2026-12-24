@@ -1,5 +1,5 @@
-import { makePerson } from './sampleData';
-import type { PersonInfo, TreeNode } from './types';
+import { createInitialProject, makePerson } from './sampleData';
+import type { BirthOrder, FamilyProject, PersonInfo, TreeNode } from './types';
 
 export function uid(prefix = 'n'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -320,4 +320,257 @@ export function serializeToIndentedText(root: TreeNode): string {
   }
   walk(root, 0);
   return out.join('\n');
+}
+
+export interface FixLineageOptions {
+  rebuildHindi?: boolean;
+  resetSiblingOrderToAuto?: boolean;
+  inheritRootVillage?: boolean;
+}
+
+export interface FixLineageSummary {
+  project: FamilyProject;
+  nodesRepaired: number;
+  fontsUpdated: boolean;
+  hindiCleared: number;
+  villagesFilled: number;
+  ordersReset: number;
+}
+
+const VALID_HI_FONT_KEYS = new Set([
+  'raj07',
+  'kruti011',
+  'raj04',
+  'raj11',
+  'raj14',
+  'kruti010',
+  'kruti050',
+  'kruti100',
+]);
+
+const VALID_BIRTH_ORDERS = new Set<BirthOrder>([
+  '',
+  'none',
+  'elder',
+  'eldest',
+  'middle',
+  'younger',
+  'youngest',
+  '2nd',
+  '3rd',
+  '4th',
+  'custom',
+]);
+
+function normalizePerson(raw: unknown): { person: PersonInfo; repaired: boolean } {
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Partial<PersonInfo>;
+  const name = typeof src.name === 'string' && src.name.trim() ? src.name : '[Unknown]';
+  const isUnknown =
+    typeof src.isUnknown === 'boolean'
+      ? src.isUnknown || /^\[?unknown/i.test(name.trim()) || name.trim() === '?'
+      : /^\[?unknown/i.test(name.trim()) || name.trim() === '?';
+
+  const rawOrder = (src.birthOrder ?? '') as BirthOrder;
+  const birthOrder: BirthOrder = VALID_BIRTH_ORDERS.has(rawOrder) ? rawOrder : '';
+
+  const person: PersonInfo = {
+    name,
+    nameKruti: typeof src.nameKruti === 'string' ? src.nameKruti : '',
+    dob: typeof src.dob === 'string' ? src.dob : '',
+    dod: typeof src.dod === 'string' ? src.dod : '',
+    birthTime: typeof src.birthTime === 'string' ? src.birthTime : '',
+    circa: typeof src.circa === 'string' ? src.circa : '',
+    birthOrder,
+    ...(src.birthOrderCustom ? { birthOrderCustom: String(src.birthOrderCustom) } : {}),
+    ...(src.birthOrderCustomKruti ? { birthOrderCustomKruti: String(src.birthOrderCustomKruti) } : {}),
+    origin: typeof src.origin === 'string' ? src.origin : '',
+    originKruti: typeof src.originKruti === 'string' ? src.originKruti : '',
+    living: typeof src.living === 'boolean' ? src.living : !isUnknown,
+    isUnknown,
+    notes: typeof src.notes === 'string' ? src.notes : '',
+  };
+
+  const repaired =
+    src.dod === undefined ||
+    src.nameKruti === undefined ||
+    src.originKruti === undefined ||
+    src.birthTime === undefined ||
+    src.isUnknown !== isUnknown ||
+    rawOrder !== birthOrder;
+
+  return { person, repaired };
+}
+
+/**
+ * Inspects a parsed JSON/FTREE object for legacy schema gaps, removed fonts,
+ * or stale Hindi overrides so the UI can offer a quick upgrade when opened.
+ */
+export function detectLegacyLineageIssues(rawObj: unknown): string[] {
+  const issues: string[] = [];
+  if (!rawObj || typeof rawObj !== 'object') return issues;
+  const p = rawObj as Partial<FamilyProject>;
+
+  if (!p.hiFont || ['kruti040', 'bhartiya001', 'bhartiya025'].includes(p.hiFont)) {
+    issues.push('Legacy or unembedded Hindi font preset detected (upgrade to embedded RAJ 07 / Kruti Dev).');
+  }
+  if (!p.hindiStyle) {
+    issues.push('Missing Casual / Shudh Hindi style preference.');
+  }
+  if (!p.paternal || !p.maternal) {
+    issues.push('Single-tree older project (missing Paternal or Maternal branch).');
+  }
+
+  let missingFields = 0;
+  let staleKruti = 0;
+  const inspectTree = (node: unknown) => {
+    if (!node || typeof node !== 'object') return;
+    const n = node as Partial<TreeNode>;
+    for (const key of ['primary', 'spouse'] as const) {
+      const person = n[key] as Partial<PersonInfo> | undefined;
+      if (!person) continue;
+      if (person.dod === undefined || person.originKruti === undefined || person.nameKruti === undefined) {
+        missingFields += 1;
+      }
+      if (person.nameKruti && person.nameKruti.trim().length > 0) {
+        staleKruti += 1;
+      }
+    }
+    if (Array.isArray(n.children)) {
+      n.children.forEach(inspectTree);
+    }
+  };
+  inspectTree(p.paternal);
+  inspectTree(p.maternal);
+
+  if (missingFields > 0) {
+    issues.push(`${missingFields} member card(s) missing newer fields (DOD, birth order, or village metadata).`);
+  }
+  if (staleKruti > 0) {
+    issues.push(`${staleKruti} cached Hindi override(s) — optional rebuild with upgraded converter.`);
+  }
+  return issues;
+}
+
+/**
+ * Repairs and upgrades an older .json / .ftree project (or single-tree object)
+ * to the latest Family Lineage Studio structure safely without losing user data.
+ */
+export function fixOlderLineageProject(
+  rawObj: unknown,
+  opts: FixLineageOptions = {}
+): FixLineageSummary {
+  const starter = createInitialProject();
+  const obj = (rawObj && typeof rawObj === 'object' ? rawObj : {}) as Record<string, unknown>;
+
+  // Support both dual {paternal, maternal} projects and very old single-tree objects {id, primary, children}
+  const hasDual = Boolean(obj.paternal || obj.maternal);
+  const rawPaternal = hasDual ? obj.paternal : obj.primary ? obj : starter.paternal;
+  const rawMaternal = hasDual && obj.maternal ? obj.maternal : starter.maternal;
+
+  const rawHiFont = typeof obj.hiFont === 'string' ? obj.hiFont.trim() : '';
+  const fontsUpdated = !rawHiFont || (!VALID_HI_FONT_KEYS.has(rawHiFont) && /^(kruti040|bhartiya)/i.test(rawHiFont));
+  const hiFont = fontsUpdated ? 'raj07' : rawHiFont;
+  const enFont = typeof obj.enFont === 'string' && obj.enFont.trim() ? obj.enFont.trim() : 'georgia';
+  const hindiStyle = obj.hindiStyle === 'shudh' ? 'shudh' : 'casual';
+
+  let nodesRepaired = 0;
+  let hindiCleared = 0;
+  let villagesFilled = 0;
+  let ordersReset = 0;
+
+  const repairTree = (rawTree: unknown, fallbackIdPrefix: string): TreeNode => {
+    const walk = (rawNode: unknown, isRoot: boolean, rootVillage: string, rootVillageKruti: string): TreeNode => {
+      const n = (rawNode && typeof rawNode === 'object' ? rawNode : {}) as Partial<TreeNode>;
+      const id = typeof n.id === 'string' && n.id.trim() ? n.id : uid(fallbackIdPrefix);
+      if (id !== n.id) nodesRepaired += 1;
+
+      const pNorm = normalizePerson(n.primary);
+      if (pNorm.repaired) nodesRepaired += 1;
+      const primary = pNorm.person;
+
+      const effectiveRootVillage = isRoot ? primary.origin.trim() : rootVillage;
+      const effectiveRootVillageKruti = isRoot ? primary.originKruti.trim() : rootVillageKruti;
+
+      const cleanPerson = (p: PersonInfo, allowOrderReset: boolean): PersonInfo => {
+        const next = { ...p };
+        if (opts.rebuildHindi) {
+          if (next.nameKruti) {
+            next.nameKruti = '';
+            hindiCleared += 1;
+          }
+          if (next.originKruti) {
+            next.originKruti = '';
+            hindiCleared += 1;
+          }
+          if (next.birthOrderCustomKruti) {
+            next.birthOrderCustomKruti = '';
+          }
+        }
+        if (opts.inheritRootVillage && !isRoot && !next.origin.trim() && effectiveRootVillage) {
+          next.origin = effectiveRootVillage;
+          if (!opts.rebuildHindi && !next.originKruti && effectiveRootVillageKruti) {
+            next.originKruti = effectiveRootVillageKruti;
+          }
+          villagesFilled += 1;
+        }
+        if (allowOrderReset && opts.resetSiblingOrderToAuto && next.birthOrder !== '' && next.birthOrder !== 'custom') {
+          next.birthOrder = '';
+          ordersReset += 1;
+        }
+        return next;
+      };
+
+      const fixedPrimary = cleanPerson(primary, !isRoot);
+      let fixedSpouse: PersonInfo | undefined;
+      if (n.spouse) {
+        const sNorm = normalizePerson(n.spouse);
+        if (sNorm.repaired) nodesRepaired += 1;
+        fixedSpouse = cleanPerson(sNorm.person, false);
+      }
+
+      const rawChildren = Array.isArray(n.children) ? n.children : [];
+      const fixedChildren = rawChildren.map((c) =>
+        walk(c, false, effectiveRootVillage, effectiveRootVillageKruti)
+      );
+
+      return {
+        id,
+        primary: fixedPrimary,
+        ...(fixedSpouse ? { spouse: fixedSpouse } : {}),
+        children: fixedChildren,
+      };
+    };
+
+    return walk(rawTree, true, '', '');
+  };
+
+  const paternal = repairTree(rawPaternal, 'pat');
+  const maternal = repairTree(rawMaternal, 'mat');
+
+  let surnameKruti = typeof obj.surnameKruti === 'string' ? obj.surnameKruti : '';
+  if (opts.rebuildHindi && surnameKruti) {
+    surnameKruti = '';
+    hindiCleared += 1;
+  }
+
+  const project: FamilyProject = {
+    version: 1,
+    surname: typeof obj.surname === 'string' && obj.surname.trim() ? obj.surname : 'XYZ',
+    surnameKruti,
+    enFont,
+    hiFont,
+    hindiStyle,
+    updatedAt: new Date().toISOString(),
+    paternal,
+    maternal,
+  };
+
+  return {
+    project,
+    nodesRepaired,
+    fontsUpdated,
+    hindiCleared,
+    villagesFilled,
+    ordersReset,
+  };
 }

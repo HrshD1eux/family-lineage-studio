@@ -10,10 +10,12 @@ import {
   PencilLine,
   Printer,
   SlidersHorizontal,
+  Wrench,
 } from 'lucide-react';
 import { BrandLogo } from './components/BrandLogo';
 import { ConfirmModal, type DialogState } from './components/ConfirmModal';
 import { CryptoModal } from './components/CryptoModal';
+import { FixLineageModal } from './components/FixLineageModal';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TextImportModal } from './components/TextImportModal';
 import { TreeCanvas } from './components/TreeCanvas';
@@ -33,13 +35,16 @@ import {
   addParentAbove,
   countStats,
   deleteNode,
+  detectLegacyLineageIssues,
   findNode,
+  fixOlderLineageProject,
   getSiblingPosition,
   moveSibling,
   syncRootVillage,
   uid,
   updateNode,
 } from './treeUtils';
+import type { FixLineageOptions } from './treeUtils';
 import type {
   FamilyProject,
   HindiStyle,
@@ -68,6 +73,7 @@ export function App() {
   const [cryptoErr, setCryptoErr] = useState<string>('');
   const [toast, setToast] = useState<string>('');
   const [dialog, setDialog] = useState<DialogState | null>(null);
+  const [fixIssues, setFixIssues] = useState<string[] | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 900 : false
   );
@@ -289,6 +295,32 @@ export function App() {
     notify('Saved plain .json (store inside your encrypted VeraCrypt drive).');
   };
 
+  const applyFixOlderLineage = (opts: FixLineageOptions) => {
+    const res = fixOlderLineageProject(project, opts);
+    setProject(res.project);
+    setSelectedId(res.project[lineage].id);
+    const parts: string[] = [];
+    if (res.nodesRepaired > 0) parts.push(`${res.nodesRepaired} field(s)`);
+    if (res.fontsUpdated) parts.push('fonts');
+    if (res.hindiCleared > 0) parts.push(`${res.hindiCleared} Hindi rebuilt`);
+    if (res.ordersReset > 0) parts.push(`${res.ordersReset} sibling orders`);
+    if (res.villagesFilled > 0) parts.push(`${res.villagesFilled} villages`);
+    notify(parts.length > 0 ? `Fixed lineage (${parts.join(', ')}).` : 'Lineage is already up to date.');
+  };
+
+  const loadOpenedProject = (rawParsed: unknown, label: string) => {
+    const issues = detectLegacyLineageIssues(rawParsed);
+    const normalized = fixOlderLineageProject(rawParsed).project;
+    setProject(normalized);
+    setSelectedId(normalized[lineage].id);
+    if (issues.length > 0) {
+      setFixIssues(issues);
+      notify(`Loaded ${label} — review & fix older fields.`);
+    } else {
+      notify(`Loaded ${label}`);
+    }
+  };
+
   const handleFilePick: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -302,10 +334,8 @@ export function App() {
         setCryptoMode('decrypt');
         return;
       }
-      if (parsed?.paternal && parsed?.maternal) {
-        setProject(parsed as FamilyProject);
-        setSelectedId((parsed as FamilyProject)[lineage].id);
-        notify(`Loaded ${file.name}`);
+      if ((parsed?.paternal && parsed?.maternal) || parsed?.primary) {
+        loadOpenedProject(parsed, file.name);
         return;
       }
       setDialog({
@@ -339,12 +369,10 @@ export function App() {
     } else if (cryptoMode === 'decrypt' && pendingCipherText) {
       try {
         const decrypted = await decryptProject(pendingCipherText, password);
-        setProject(decrypted);
-        setSelectedId(decrypted[lineage].id);
         setPendingCipherText(null);
         setCryptoMode(null);
         setCryptoErr('');
-        notify('Decrypted and loaded .ftree archive.');
+        loadOpenedProject(decrypted, '.ftree archive');
       } catch {
         setCryptoErr('Incorrect passphrase or corrupted .ftree file.');
       }
@@ -689,6 +717,14 @@ export function App() {
             <FileCode2 size={13} /> Outline
           </button>
 
+          <button
+            onClick={() => setFixIssues(detectLegacyLineageIssues(project))}
+            title="Fix & upgrade older lineage files (schema, Hindi text, fonts, sibling order & villages)"
+            style={toolBtnStyle}
+          >
+            <Wrench size={13} /> Fix Lineage
+          </button>
+
           <button onClick={handleNewBlank} title="Reset to GGGG-Grandparent" style={toolBtnStyle}>
             <FilePlus2 size={13} /> Reset
           </button>
@@ -935,6 +971,14 @@ export function App() {
             setPendingCipherText(null);
             setCryptoErr('');
           }}
+        />
+      )}
+
+      {fixIssues !== null && (
+        <FixLineageModal
+          detectedIssues={fixIssues}
+          onApply={applyFixOlderLineage}
+          onClose={() => setFixIssues(null)}
         />
       )}
 
