@@ -31,6 +31,12 @@ export interface ThemePalette {
   spouseInnerLine: string;
   spouseAccent: string;
   spouseUnknownBg: string;
+  daughterBg: string;
+  daughterBgEnd: string;
+  daughterBorder: string;
+  daughterInnerLine: string;
+  daughterAccent: string;
+  daughterUnknownBg: string;
   couplePlateFill: string;
   couplePlateStroke: string;
 }
@@ -66,6 +72,12 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     spouseInnerLine: '#D1AA52',
     spouseAccent: '#7C4D07',
     spouseUnknownBg: '#F6EBC9',
+    daughterBg: '#FCEBF2',
+    daughterBgEnd: '#F3C8DB',
+    daughterBorder: '#9D174D',
+    daughterInnerLine: '#E29AB8',
+    daughterAccent: '#831843',
+    daughterUnknownBg: '#F9E4EE',
     couplePlateFill: '#CFDFC7',
     couplePlateStroke: '#2D5A3E',
   },
@@ -99,6 +111,12 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     spouseInnerLine: '#D99488',
     spouseAccent: '#8B1E10',
     spouseUnknownBg: '#F9DED8',
+    daughterBg: '#F3EBF9',
+    daughterBgEnd: '#DFC9EE',
+    daughterBorder: '#6B21A8',
+    daughterInnerLine: '#C09AD8',
+    daughterAccent: '#581C87',
+    daughterUnknownBg: '#EFE4F6',
     couplePlateFill: '#E2D0AF',
     couplePlateStroke: '#7C542A',
   },
@@ -132,6 +150,12 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     spouseInnerLine: '#D6AB4E',
     spouseAccent: '#854D0E',
     spouseUnknownBg: '#F7E9C0',
+    daughterBg: '#F8EAF4',
+    daughterBgEnd: '#E8C5DF',
+    daughterBorder: '#86198F',
+    daughterInnerLine: '#CE92C0',
+    daughterAccent: '#701A75',
+    daughterUnknownBg: '#F4E3EF',
     couplePlateFill: '#E3CCC4',
     couplePlateStroke: '#7F2323',
   },
@@ -165,6 +189,12 @@ export const THEMES: Record<ThemeKey, ThemePalette> = {
     spouseInnerLine: '#5EB6AA',
     spouseAccent: '#0F5257',
     spouseUnknownBg: '#D3F1EC',
+    daughterBg: '#EEF0FB',
+    daughterBgEnd: '#CFD6F4',
+    daughterBorder: '#4338CA',
+    daughterInnerLine: '#99A5E2',
+    daughterAccent: '#3730A3',
+    daughterUnknownBg: '#E7EAFA',
     couplePlateFill: '#CBD8E6',
     couplePlateStroke: '#334155',
   },
@@ -279,6 +309,8 @@ export interface ConnectorGroup {
   junctionX: number;
   junctionY: number;
   childCount: number;
+  sonCount: number;
+  daughterCount: number;
   drops: Array<{ x: number; y: number }>;
   startX: number;
   startY: number;
@@ -399,6 +431,8 @@ export function computeTreeLayout(root: TreeNode): LayoutResult {
       const startY = y + CARD_H;
       const px = parentAnchorX;
       const busY = startY + 34;
+      const sonCount = placedChildren.filter((c) => c.node.primary.gender !== 'daughter').length;
+      const daughterCount = placedChildren.length - sonCount;
 
       if (placedChildren.length === 1) {
         const ch = placedChildren[0];
@@ -413,6 +447,8 @@ export function computeTreeLayout(root: TreeNode): LayoutResult {
             junctionX: px,
             junctionY: busY,
             childCount: placedChildren.length,
+            sonCount,
+            daughterCount,
             drops: [{ x: cx, y: cy }],
             startX: px,
             startY,
@@ -428,6 +464,8 @@ export function computeTreeLayout(root: TreeNode): LayoutResult {
             junctionX: px,
             junctionY: busY,
             childCount: placedChildren.length,
+            sonCount,
+            daughterCount,
             drops: [{ x: cx, y: cy }],
             startX: px,
             startY,
@@ -462,6 +500,8 @@ export function computeTreeLayout(root: TreeNode): LayoutResult {
           junctionX: px,
           junctionY: busY,
           childCount: placedChildren.length,
+          sonCount,
+          daughterCount,
           drops: placedChildren.map((ch) => ({ x: ch.childAnchorX, y: ch.y })),
           startX: px,
           startY,
@@ -760,9 +800,10 @@ export function getBirthOrderBadge(
   lang: LanguageMode,
   hindiStyle: HindiStyle = 'casual',
   olderSibling?: PersonInfo,
-  person?: Pick<PersonInfo, 'birthOrderCustom' | 'birthOrderCustomKruti'>
+  person?: Pick<PersonInfo, 'gender' | 'birthOrderCustom' | 'birthOrderCustomKruti'>
 ): { label: string; isKruti: boolean; pillW: number } | null {
   if (!order || order === 'none') return null;
+  const isDaughter = person?.gender === 'daughter';
 
   if (order === 'custom') {
     const rawEn = (person?.birthOrderCustom || '').trim();
@@ -792,21 +833,21 @@ export function getBirthOrderBadge(
 
   let label = '';
   if (hindiStyle === 'shudh') {
-    if (order === 'elder' || order === 'eldest') label = unicodeToKrutiDev('ज्येष्ठ');
-    else if (order === 'middle') label = unicodeToKrutiDev('मध्यम');
-    else if (order === 'younger') label = unicodeToKrutiDev('अनुज');
-    else if (order === 'youngest') label = unicodeToKrutiDev('कनिष्ठ');
-    else if (order === '2nd') label = unicodeToKrutiDev('द्वितीय');
-    else if (order === '3rd') label = unicodeToKrutiDev('तृतीय');
-    else if (order === '4th') label = unicodeToKrutiDev('चतुर्थ');
+    if (order === 'elder' || order === 'eldest') label = unicodeToKrutiDev(isDaughter ? 'ज्येष्ठा' : 'ज्येष्ठ');
+    else if (order === 'middle') label = unicodeToKrutiDev(isDaughter ? 'मध्यमा' : 'मध्यम');
+    else if (order === 'younger') label = unicodeToKrutiDev(isDaughter ? 'अनुजा' : 'अनुज');
+    else if (order === 'youngest') label = unicodeToKrutiDev(isDaughter ? 'कनिष्ठा' : 'कनिष्ठ');
+    else if (order === '2nd') label = unicodeToKrutiDev(isDaughter ? 'द्वितीया' : 'द्वितीय');
+    else if (order === '3rd') label = unicodeToKrutiDev(isDaughter ? 'तृतीया' : 'तृतीय');
+    else if (order === '4th') label = unicodeToKrutiDev(isDaughter ? 'चतुर्थी' : 'चतुर्थ');
   } else {
-    // Casual conversational Hindi (default): बड़ा / सबसे बड़ा -> [Name] से छोटा -> सबसे छोटा
+    // Casual conversational Hindi (default): बड़ा/बड़ी -> [Name] से छोटा/छोटी -> सबसे छोटा/छोटी
     if (order === 'elder') {
-      label = unicodeToKrutiDev('बड़ा');
+      label = unicodeToKrutiDev(isDaughter ? 'बड़ी' : 'बड़ा');
     } else if (order === 'eldest') {
-      label = unicodeToKrutiDev('सबसे बड़ा');
+      label = unicodeToKrutiDev(isDaughter ? 'सबसे बड़ी' : 'सबसे बड़ा');
     } else if (order === 'youngest') {
-      label = unicodeToKrutiDev('सबसे छोटा');
+      label = unicodeToKrutiDev(isDaughter ? 'सबसे छोटी' : 'सबसे छोटा');
     } else {
       const hasNamedOlder =
         olderSibling &&
@@ -819,17 +860,17 @@ export function getBirthOrderBadge(
           refKd = words.length > 2 ? words.slice(0, 2).join(' ') : refKd;
           if (refKd.length > 20) refKd = words[0];
         }
-        label = `${refKd} ${unicodeToKrutiDev('से छोटा')}`;
+        label = `${refKd} ${unicodeToKrutiDev(isDaughter ? 'से छोटी' : 'से छोटा')}`;
       } else if (order === 'younger') {
-        label = unicodeToKrutiDev('छोटा');
+        label = unicodeToKrutiDev(isDaughter ? 'छोटी' : 'छोटा');
       } else if (order === 'middle') {
-        label = unicodeToKrutiDev('मंझला');
+        label = unicodeToKrutiDev(isDaughter ? 'मंझली' : 'मंझला');
       } else if (order === '2nd') {
-        label = unicodeToKrutiDev('दूसरा');
+        label = unicodeToKrutiDev(isDaughter ? 'दूसरी' : 'दूसरा');
       } else if (order === '3rd') {
-        label = unicodeToKrutiDev('तीसरा');
+        label = unicodeToKrutiDev(isDaughter ? 'तीसरी' : 'तीसरा');
       } else if (order === '4th') {
-        label = unicodeToKrutiDev('चौथा');
+        label = unicodeToKrutiDev(isDaughter ? 'चौथी' : 'चौथा');
       }
     }
   }
@@ -842,17 +883,36 @@ export function getBirthOrderBadge(
 export function getJunctionCountBadge(
   childCount: number,
   lang: LanguageMode,
-  hindiStyle: HindiStyle = 'casual'
+  hindiStyle: HindiStyle = 'casual',
+  sonCount?: number,
+  daughterCount?: number
 ): { label: string; isKruti: boolean; pillW: number } | null {
   if (childCount < 2) return null;
+  const sons = sonCount ?? childCount;
+  const daughters = daughterCount ?? 0;
+
   if (lang === 'en') {
-    const label = `${childCount} Sons`;
-    const pillW = Math.max(60, Math.round(label.length * 6.4 + 22));
+    const parts: string[] = [];
+    if (sons > 0) parts.push(`${sons} ${sons === 1 ? 'Son' : 'Sons'}`);
+    if (daughters > 0) parts.push(`${daughters} ${daughters === 1 ? 'Daughter' : 'Daughters'}`);
+    const label = parts.join(', ');
+    const pillW = Math.max(66, Math.round(label.length * 6.2 + 22));
     return { label, isKruti: false, pillW };
   }
-  const noun = unicodeToKrutiDev(hindiStyle === 'shudh' ? 'पुत्र' : 'बेटे');
-  const label = `${childCount} ${noun}`;
-  const pillW = Math.max(62, Math.round(label.length * 6.2 + 24));
+
+  const parts: string[] = [];
+  if (sons > 0) {
+    const sWord = hindiStyle === 'shudh' ? 'पुत्र' : sons === 1 ? 'बेटा' : 'बेटे';
+    parts.push(`${sons} ${unicodeToKrutiDev(sWord)}`);
+  }
+  if (daughters > 0) {
+    const dWord = hindiStyle === 'shudh'
+      ? (daughters === 1 ? 'पुत्री' : 'पुत्रियां')
+      : (daughters === 1 ? 'बेटी' : 'बेटियां');
+    parts.push(`${daughters} ${unicodeToKrutiDev(dWord)}`);
+  }
+  const label = parts.join(', ');
+  const pillW = Math.max(68, Math.round(label.length * 6.0 + 24));
   return { label, isKruti: true, pillW };
 }
 

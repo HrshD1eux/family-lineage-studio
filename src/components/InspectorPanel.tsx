@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { toKrutiDev } from '../hindiTranslit';
 import { getBirthOrderBadge, resolveAutoBirthOrder, resolveFontStack } from '../layoutEngine';
-import type { BirthOrder, HindiStyle, LanguageMode, PersonInfo, TreeNode } from '../types';
+import type { BirthOrder, ChildGender, HindiStyle, LanguageMode, PersonInfo, TreeNode } from '../types';
 
 interface InspectorPanelProps {
   node: TreeNode | null;
@@ -31,7 +31,7 @@ interface InspectorPanelProps {
   onUpdatePerson: (which: 'primary' | 'spouse', patch: Partial<PersonInfo>) => void;
   onAddSpouse: () => void;
   onRemoveSpouse: () => void;
-  onAddChild: () => void;
+  onAddChild: (gender?: ChildGender) => void;
   onAddParentAbove: () => void;
   onMoveSibling: (dir: -1 | 1) => void;
   onDeleteBranch: () => void;
@@ -58,6 +58,7 @@ const PersonForm: React.FC<{
   const autoBadgeEn = autoOrder ? getBirthOrderBadge(autoOrder, 'en', hindiStyle, undefined, person) : null;
   const autoBadgeHi = autoOrder ? getBirthOrderBadge(autoOrder, 'hi', hindiStyle, undefined, person) : null;
   const customKrutiPreview = toKrutiDev(person.birthOrderCustom || '', person.birthOrderCustomKruti || '', hindiStyle);
+  const isDaughter = person.gender === 'daughter';
 
   return (
     <div
@@ -203,39 +204,77 @@ const PersonForm: React.FC<{
         </div>
 
         {!isRootPrimary && siblingPos !== undefined && (
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, gap: 6 }}>
-              <label style={{ ...labelStyle, marginBottom: 0 }}>Sibling Position</label>
-              <span
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  color: '#9a3412',
-                  background: '#ffedd5',
-                  padding: '2px 7px',
-                  borderRadius: 999,
-                }}
-                title="Left child automatically gets Elder (2 kids) or Eldest (3+ kids) unless overridden"
-              >
-                {hindiStyle === 'casual' ? 'Casual' : 'Shudh'} · Left=Elder/Eldest
-              </span>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div>
+              <label style={labelStyle}>Child Role (Card Color &amp; Hindi Label)</label>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => onChange({ gender: 'son' })}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 7,
+                    border: `1.5px solid ${!isDaughter ? '#0f766e' : '#cbd5e1'}`,
+                    background: !isDaughter ? '#f0fdf4' : '#f8fafc',
+                    color: !isDaughter ? '#0f766e' : '#475569',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Son {lang === 'hi' ? (hindiStyle === 'shudh' ? '(पुत्र)' : '(बेटा)') : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ gender: 'daughter' })}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 7,
+                    border: `1.5px solid ${isDaughter ? '#9d174d' : '#cbd5e1'}`,
+                    background: isDaughter ? '#fdf2f8' : '#f8fafc',
+                    color: isDaughter ? '#9d174d' : '#475569',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Daughter {lang === 'hi' ? (hindiStyle === 'shudh' ? '(पुत्री)' : '(बेटी)') : ''}
+                </button>
+              </div>
             </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {(
-                [
-                  ['', 'Auto'],
-                  ['none', 'Hide'],
-                  ['elder', lang === 'hi' ? (hindiStyle === 'shudh' ? 'ज्येष्ठ' : 'बड़ा') : 'Elder'],
-                  ['eldest', lang === 'hi' ? (hindiStyle === 'shudh' ? 'ज्येष्ठ' : 'सबसे बड़ा') : 'Eldest'],
-                  ['middle', lang === 'hi' ? (hindiStyle === 'shudh' ? 'मध्यम' : '[बड़े] से छोटा') : 'Middle'],
-                  ['younger', lang === 'hi' ? (hindiStyle === 'shudh' ? 'अनुज' : 'छोटा') : 'Younger'],
-                  ['youngest', lang === 'hi' ? (hindiStyle === 'shudh' ? 'कनिष्ठ' : 'सबसे छोटा') : 'Youngest'],
-                  ['2nd', lang === 'hi' ? (hindiStyle === 'shudh' ? 'द्वितीय' : 'दूसरा') : '2nd'],
-                  ['3rd', lang === 'hi' ? (hindiStyle === 'shudh' ? 'तृतीय' : 'तीसरा') : '3rd'],
-                  ['4th', lang === 'hi' ? (hindiStyle === 'shudh' ? 'चतुर्थ' : 'चौथा') : '4th'],
-                  ['custom', 'Custom'],
-                ] as Array<[BirthOrder, string]>
-              ).map(([val, lbl]) => {
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, gap: 6 }}>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>Sibling Position</label>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    color: isDaughter ? '#9d174d' : '#9a3412',
+                    background: isDaughter ? '#fce7f3' : '#ffedd5',
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                  }}
+                  title="Left child automatically gets Elder (2 kids) or Eldest (3+ kids) unless overridden"
+                >
+                  {hindiStyle === 'casual' ? 'Casual' : 'Shudh'} · Left=Elder/Eldest
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                {(
+                  [
+                    ['', 'Auto'],
+                    ['none', 'Hide'],
+                    ['elder', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'ज्येष्ठा' : 'ज्येष्ठ') : (isDaughter ? 'बड़ी' : 'बड़ा')) : 'Elder'],
+                    ['eldest', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'ज्येष्ठा' : 'ज्येष्ठ') : (isDaughter ? 'सबसे बड़ी' : 'सबसे बड़ा')) : 'Eldest'],
+                    ['middle', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'मध्यमा' : 'मध्यम') : (isDaughter ? '[बड़ी] से छोटी' : '[बड़े] से छोटा')) : 'Middle'],
+                    ['younger', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'अनुजा' : 'अनुज') : (isDaughter ? 'छोटी' : 'छोटा')) : 'Younger'],
+                    ['youngest', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'कनिष्ठा' : 'कनिष्ठ') : (isDaughter ? 'सबसे छोटी' : 'सबसे छोटा')) : 'Youngest'],
+                    ['2nd', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'द्वितीया' : 'द्वितीय') : (isDaughter ? 'दूसरी' : 'दूसरा')) : '2nd'],
+                    ['3rd', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'तृतीया' : 'तृतीय') : (isDaughter ? 'तीसरी' : 'तीसरा')) : '3rd'],
+                    ['4th', lang === 'hi' ? (hindiStyle === 'shudh' ? (isDaughter ? 'चतुर्थी' : 'चतुर्थ') : (isDaughter ? 'चौथी' : 'चौथा')) : '4th'],
+                    ['custom', 'Custom'],
+                  ] as Array<[BirthOrder, string]>
+                ).map(([val, lbl]) => {
                 const active = person.birthOrder === val;
                 return (
                   <button
@@ -392,6 +431,7 @@ const PersonForm: React.FC<{
                 )}
               </div>
             )}
+            </div>
           </div>
         )}
 
@@ -627,10 +667,15 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
           </div>
         ) : (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <button onClick={onAddChild} style={actionBtn('#0f766e', '#ffffff')}>
-                <Plus size={14} /> Add Child Below
-              </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <button onClick={() => onAddChild('son')} style={actionBtn('#0f766e', '#ffffff')}>
+                  <Plus size={14} /> Add Son
+                </button>
+                <button onClick={() => onAddChild('daughter')} style={actionBtn('#9d174d', '#ffffff')}>
+                  <Plus size={14} /> Add Daughter
+                </button>
+              </div>
               <button onClick={onAddParentAbove} style={actionBtn('#ffffff', '#0369a1', '#bae6fd')}>
                 <ArrowUp size={14} /> Add Parent Above
               </button>
@@ -656,8 +701,14 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             )}
 
             <PersonForm
-              heading={isRoot ? 'GGGG-Grandparent (Root)' : 'Lineage Member'}
-              badgeColor="#9a3412"
+              heading={
+                isRoot
+                  ? 'GGGG-Grandparent (Root)'
+                  : node.primary.gender === 'daughter'
+                  ? 'Lineage Member (Daughter)'
+                  : 'Lineage Member (Son)'
+              }
+              badgeColor={node.primary.gender === 'daughter' && !isRoot ? '#9d174d' : '#9a3412'}
               person={node.primary}
               isRootPrimary={isRoot}
               siblingPos={siblingPos}

@@ -30,7 +30,7 @@ import {
   resolveFontStack,
   wrapLabel,
 } from '../layoutEngine';
-import type { HindiStyle, LanguageMode, LineageKey, PersonInfo, ThemeKey, TreeNode } from '../types';
+import type { ChildGender, HindiStyle, LanguageMode, LineageKey, PersonInfo, ThemeKey, TreeNode } from '../types';
 
 interface TreeCanvasProps {
   surname: string;
@@ -47,7 +47,7 @@ interface TreeCanvasProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onOpenInspector?: () => void;
-  onAddChild: (parentId: string) => void;
+  onAddChild: (parentId: string, gender?: ChildGender) => void;
   onAddParent: (targetId: string) => void;
   onAddSpouse: (targetId: string) => void;
 }
@@ -248,26 +248,41 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
     resolvedBirthOrder?: PersonInfo['birthOrder'],
     isSpouse = false
   ) => {
+    const isDaughter = !isSpouse && p.gender === 'daughter';
     const fill = p.isUnknown
       ? isSpouse
         ? palette.spouseUnknownBg
+        : isDaughter
+        ? palette.daughterUnknownBg
         : palette.unknownBg
       : isSpouse
       ? 'url(#tc-spouse-face)'
+      : isDaughter
+      ? 'url(#tc-daughter-face)'
       : 'url(#tc-plaque-face)';
     const rimStroke = isSelected
       ? isSpouse
         ? palette.spouseBorder
+        : isDaughter
+        ? palette.daughterBorder
         : palette.accent
       : p.isUnknown
       ? isSpouse
         ? palette.spouseBorder
+        : isDaughter
+        ? palette.daughterBorder
         : palette.unknownBorder
       : isSpouse
       ? 'url(#tc-spouse-rim)'
+      : isDaughter
+      ? 'url(#tc-daughter-rim)'
       : 'url(#tc-plaque-rim)';
-    const innerLineStroke = isSpouse ? palette.spouseInnerLine : palette.cardInnerLine;
-    const gemAccent = isSpouse ? palette.spouseAccent : palette.accent;
+    const innerLineStroke = isSpouse
+      ? palette.spouseInnerLine
+      : isDaughter
+      ? palette.daughterInnerLine
+      : palette.cardInnerLine;
+    const gemAccent = isSpouse ? palette.spouseAccent : isDaughter ? palette.daughterAccent : palette.accent;
     const dash = p.isUnknown ? '5 3.5' : undefined;
     const cx = x + CARD_W / 2;
 
@@ -328,8 +343,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
         {!p.isUnknown && (
           <path
             d={bevelPath}
-            fill={isSpouse ? 'url(#tc-spouse-edge)' : 'url(#tc-plaque-edge)'}
-            stroke={isSpouse ? palette.spouseBorder : palette.frameOuter}
+            fill={isSpouse ? 'url(#tc-spouse-edge)' : isDaughter ? 'url(#tc-daughter-edge)' : 'url(#tc-plaque-edge)'}
+            stroke={isSpouse ? palette.spouseBorder : isDaughter ? palette.daughterBorder : palette.frameOuter}
             strokeWidth={0.8}
             opacity={0.82}
           />
@@ -340,12 +355,12 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
           d={outerPath}
           fill={fill}
           stroke={rimStroke}
-          strokeWidth={isSelected ? 2.6 : isSpouse ? 2.25 : 1.85}
+          strokeWidth={isSelected ? 2.6 : isSpouse || isDaughter ? 2.25 : 1.85}
           strokeDasharray={dash}
         />
 
         {/* Upper Ceramic Gloss Glaze */}
-        {!p.isUnknown && <path d={glossPath} fill="url(#tc-plaque-gloss)" opacity={isSpouse ? 0.55 : 0.75} />}
+        {!p.isUnknown && <path d={glossPath} fill="url(#tc-plaque-gloss)" opacity={isSpouse || isDaughter ? 0.55 : 0.75} />}
 
         {/* Letterpress Carved Inner Well (Highlight + Shaded Inner Rim) */}
         {!p.isUnknown && (
@@ -375,7 +390,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
             ].map(([sx, sy], si) => (
               <g key={`stud-${si}`}>
                 <circle cx={sx + 0.8} cy={sy + 1.0} r={2.8} fill={palette.frameOuter} opacity={0.22} />
-                <circle cx={sx} cy={sy} r={2.8} fill={isSpouse ? palette.spouseBg : palette.bgTint} stroke={innerLineStroke} strokeWidth={0.6} />
+                <circle cx={sx} cy={sy} r={2.8} fill={isSpouse ? palette.spouseBg : isDaughter ? palette.daughterBg : palette.bgTint} stroke={innerLineStroke} strokeWidth={0.6} />
                 <circle cx={sx} cy={sy} r={2.0} fill="url(#tc-fl-core)" stroke={palette.frameOuter} strokeWidth={0.45} />
                 <circle cx={sx - 0.6} cy={sy - 0.6} r={0.55} fill="#FFFFFF" opacity={0.9} />
               </g>
@@ -401,7 +416,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               height={16}
               rx={8}
               fill="url(#tc-pill-face)"
-              stroke={palette.accent}
+              stroke={isDaughter ? palette.daughterBorder : palette.accent}
               strokeWidth={1.15}
             />
             <line
@@ -421,7 +436,7 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               fontSize={orderBadge.isKruti ? HI_PILL_PX : EN_PILL_PX}
               fontWeight={700}
               letterSpacing={orderBadge.isKruti ? 0 : 0.5}
-              fill={palette.accent}
+              fill={isDaughter ? palette.daughterAccent : palette.accent}
             >
               {orderBadge.label}
             </text>
@@ -450,10 +465,10 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
           fontSize={7.5}
           fontWeight={700}
           letterSpacing={0.5}
-          fill={isSpouse ? palette.spouseAccent : palette.textMuted}
-          opacity={isSpouse ? 0.9 : 0.75}
+          fill={isSpouse ? palette.spouseAccent : isDaughter ? palette.daughterAccent : palette.textMuted}
+          opacity={isSpouse || isDaughter ? 0.92 : 0.75}
         >
-          G{depth + 1} · {roleTag}
+          G{depth + 1} · {isDaughter ? 'DAUGHTER' : roleTag}
         </text>
 
         {nameLines.map((ln, idx) => (
@@ -657,6 +672,20 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
               <stop offset="0%" stopColor={palette.spouseInnerLine} />
               <stop offset="50%" stopColor={palette.spouseBorder} />
               <stop offset="100%" stopColor={palette.spouseAccent} />
+            </linearGradient>
+            <linearGradient id="tc-daughter-face" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.daughterBg} />
+              <stop offset="68%" stopColor={palette.daughterBg} />
+              <stop offset="100%" stopColor={palette.daughterBgEnd} />
+            </linearGradient>
+            <linearGradient id="tc-daughter-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.daughterInnerLine} />
+              <stop offset="100%" stopColor={palette.daughterBorder} />
+            </linearGradient>
+            <linearGradient id="tc-daughter-rim" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.daughterInnerLine} />
+              <stop offset="50%" stopColor={palette.daughterBorder} />
+              <stop offset="100%" stopColor={palette.daughterAccent} />
             </linearGradient>
             <linearGradient id="tc-plaque-gloss" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.85} />
@@ -1024,7 +1053,9 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
 
           {/* Bold Bus-Bar Connectors with Rounded Elbows */}
           {layout.connectorGroups.map((grp) => {
-            const jBadge = grp.busPath ? getJunctionCountBadge(grp.childCount, lang, hindiStyle) : null;
+            const jBadge = grp.busPath
+              ? getJunctionCountBadge(grp.childCount, lang, hindiStyle, grp.sonCount, grp.daughterCount)
+              : null;
             return (
               <g key={grp.id}>
                 <path d={grp.stemPath} fill="none" stroke={palette.connectorHalo} strokeWidth={6} strokeLinecap="round" />
@@ -1198,12 +1229,25 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                       style={{ cursor: 'pointer' }}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onAddChild(pn.node.id);
+                        onAddChild(pn.node.id, 'son');
                       }}
                     >
-                      <rect x={84} y={0} width={72} height={22} rx={7} fill="#0f766e" stroke="#0f766e" strokeWidth={1.2} />
-                      <text x={120} y={14.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#ffffff">
-                        + Child
+                      <rect x={82} y={0} width={60} height={22} rx={7} fill="#0f766e" stroke="#0f766e" strokeWidth={1.2} />
+                      <text x={112} y={14.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#ffffff">
+                        + Son
+                      </text>
+                    </g>
+
+                    <g
+                      style={{ cursor: 'pointer' }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onAddChild(pn.node.id, 'daughter');
+                      }}
+                    >
+                      <rect x={146} y={0} width={76} height={22} rx={7} fill="#9d174d" stroke="#9d174d" strokeWidth={1.2} />
+                      <text x={184} y={14.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#ffffff">
+                        + Daughter
                       </text>
                     </g>
 
@@ -1215,8 +1259,8 @@ export const TreeCanvas: React.FC<TreeCanvasProps> = ({
                           onAddSpouse(pn.node.id);
                         }}
                       >
-                        <rect x={162} y={0} width={80} height={22} rx={7} fill="#ffffff" stroke="#d97706" strokeWidth={1.2} />
-                        <text x={202} y={14.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#b45309">
+                        <rect x={226} y={0} width={74} height={22} rx={7} fill="#ffffff" stroke="#d97706" strokeWidth={1.2} />
+                        <text x={263} y={14.5} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="#b45309">
                           + Spouse
                         </text>
                       </g>

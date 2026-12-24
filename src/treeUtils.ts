@@ -1,5 +1,5 @@
 import { createInitialProject, makePerson } from './sampleData';
-import type { BirthOrder, FamilyProject, PersonInfo, TreeNode } from './types';
+import type { BirthOrder, ChildGender, FamilyProject, PersonInfo, TreeNode } from './types';
 
 export function uid(prefix = 'n'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -36,7 +36,8 @@ export function updateNode(
 export function addChildNode(
   root: TreeNode,
   parentId: string,
-  name = '[New Member]'
+  name = '[New Member]',
+  gender: ChildGender = 'son'
 ): { root: TreeNode; newId: string } {
   const newId = uid('p');
   const rootVillage = root.primary.origin || '';
@@ -44,6 +45,7 @@ export function addChildNode(
   const child: TreeNode = {
     id: newId,
     primary: makePerson(name, {
+      gender,
       isUnknown: name.startsWith('['),
       living: true,
       origin: rootVillage,
@@ -387,6 +389,7 @@ function normalizePerson(raw: unknown): { person: PersonInfo; repaired: boolean 
   const person: PersonInfo = {
     name,
     nameKruti: typeof src.nameKruti === 'string' ? src.nameKruti : '',
+    gender: src.gender === 'daughter' ? 'daughter' : 'son',
     dob: typeof src.dob === 'string' ? src.dob : '',
     dod: typeof src.dod === 'string' ? src.dod : '',
     birthTime: typeof src.birthTime === 'string' ? src.birthTime : '',

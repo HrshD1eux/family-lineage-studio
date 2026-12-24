@@ -11,6 +11,7 @@ export function makePerson(
   return {
     name: trimmed || '[Unknown]',
     nameKruti: '',
+    gender: overrides.gender ?? 'son',
     dob: '',
     dod: '',
     birthTime: '',

@@ -11,10 +11,14 @@ export type BirthOrder =
   | '4th'
   | 'custom';
 
+export type ChildGender = 'son' | 'daughter';
+
 export interface PersonInfo {
   name: string;
   /** Editable Kruti Dev 010/011 encoded Hindi string (empty = auto-generated from name) */
   nameKruti: string;
+  /** Branch child role: 'son' (default) or 'daughter' */
+  gender?: ChildGender;
   dob: string;
   /** Expired / Death date (used when living is false) */
   dod?: string;

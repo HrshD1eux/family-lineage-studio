@@ -47,6 +47,7 @@ import {
 } from './treeUtils';
 import type { FixChangeEntry, FixLineageOptions, FixLineageSummary } from './treeUtils';
 import type {
+  ChildGender,
   FamilyProject,
   HindiStyle,
   LanguageMode,
@@ -370,8 +371,8 @@ export function App() {
     );
   };
 
-  const handleAddChild = (parentId: string) => {
-    const { root: nextRoot, newId } = addChildNode(activeRoot, parentId);
+  const handleAddChild = (parentId: string, gender: ChildGender = 'son') => {
+    const { root: nextRoot, newId } = addChildNode(activeRoot, parentId, '[New Member]', gender);
     setActiveRoot(nextRoot);
     setSelectedId(newId);
   };
@@ -1087,7 +1088,7 @@ export function App() {
             onUpdatePerson={handleUpdatePerson}
             onAddSpouse={() => selectedNode && handleAddSpouse(selectedNode.id)}
             onRemoveSpouse={handleRemoveSpouse}
-            onAddChild={() => selectedNode && handleAddChild(selectedNode.id)}
+            onAddChild={(gender) => selectedNode && handleAddChild(selectedNode.id, gender)}
             onAddParentAbove={() => selectedNode && handleAddParentAbove(selectedNode.id)}
             onMoveSibling={handleMoveSibling}
             onDeleteBranch={handleDeleteBranch}
