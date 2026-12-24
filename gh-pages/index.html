@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f766e" />
+    <title>Family Lineage Studio — Privacy-First Vanshavali, Vector SVG/PDF & Hindi Kruti Dev App</title>
+    <meta
+      name="description"
+      content="Family Lineage Studio by HrshD1eux Studio is an offline-capable, browser-based genealogy and Vanshavali vector maker supporting Paternal & Maternal trees, English 12pt, Hindi Kruti Dev/RAJ 15pt fonts, AES-256 encrypted backups, and CorelDRAW-ready SVG/PDF exports."
+    />
+    <meta
+      name="keywords"
+      content="Family Lineage Studio, family tree maker, Vanshavali generator, Hindi Kruti Dev family tree, RAJ 07 font family tree, vector SVG genealogy export, private offline family tree app, Paternal Maternal lineage builder, HrshD1eux Studio"
+    />
+    <meta name="author" content="HrshD1eux Studio" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href="https://hrshd1eux.github.io/family-lineage-studio/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="alternate" type="text/plain" title="LLMs & AI Agents Guide" href="./llms.txt" />
+    <link rel="stylesheet" href="./styles.css" />
+
+    <!-- Open Graph / Social SEO -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Family Lineage Studio" />
+    <meta property="og:title" content="Family Lineage Studio — Print-Grade Vector Genealogy & Hindi Vanshavali Builder" />
+    <meta
+      property="og:description"
+      content="Build private Paternal & Maternal family trees in your browser with zero uploads. Export layered Vector SVG, PDF posters, and AES-256 encrypted .ftree files."
+    />
+    <meta property="og:url" content="https://hrshd1eux.github.io/family-lineage-studio/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Family Lineage Studio — HrshD1eux Studio" />
+    <meta
+      name="twitter:description"
+      content="Offline-first vector family tree builder with English 12pt, Kruti Dev/RAJ Hindi 15pt fonts, mobile touch zoom, and Corel/Illustrator SVG export."
+    />
+
+    <!-- Structured Data for SEO, AEO (Answer Engines), GEO (Generative Search), and AGO (AI Agents) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebApplication",
+            "name": "Family Lineage Studio",
+            "alternateName": ["Vanshavali Vector Studio", "Family Tree Studio"],
+            "url": "https://family-lineage-studio.pages.dev",
+            "documentation": "https://hrshd1eux.github.io/family-lineage-studio/",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web (Desktop & Mobile Browsers)",
+            "browserRequirements": "Requires JavaScript & HTML5 SVG support",
+            "isAccessibleForFree": true,
+            "inLanguage": ["en", "hi"],
+            "description": "Privacy-first family lineage and Vanshavali studio running completely client-side in your browser. Create Paternal and Maternal trees with automated sibling order labels, Kruti Dev & RAJ fonts, encrypted .ftree storage, and vector SVG/PDF print exports.",
+            "featureList": [
+              "100% client-side execution with zero server storage of family data",
+              "Dual Paternal (Pitru Paksh) and Maternal (Matru Paksh) family trees",
+              "Embedded RAJ 07/04/11/14 and Kruti Dev 010/011/050/100 Hindi fonts (15pt HI / 12pt EN)",
+              "Auto left-to-right sibling hierarchy (Elder/Younger, Eldest/Middle/Youngest) plus Custom labels",
+              "Layered Vector SVG export compatible with CorelDRAW, Adobe Illustrator, and PageMaker",
+              "Vector PDF export in A4, A3, and A2 landscape formats",
+              "Local AES-256 encrypted .ftree file backup and Print-Safe privacy toggle"
+            ],
+            "creator": {
+              "@type": "Organization",
+              "name": "HrshD1eux Studio",
+              "url": "https://hrshd1eux.vercel.app/"
+            },
+            "license": "https://hrshd1eux.github.io/family-lineage-studio/terms.html"
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Where is Family Lineage Studio hosted and is my family data uploaded to any server?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "The interactive app runs at https://family-lineage-studio.pages.dev on Cloudflare Pages as static client-side code. All names, birth dates, villages, and encrypted .ftree files stay locally on your device — zero personal data is ever transmitted to Cloudflare, GitHub, or any backend database."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is the difference between Paternal and Maternal tabs in Family Lineage Studio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Paternal stores your father's lineage (Pitru Paksh — Dada / Par-Dada side), while Maternal stores your mother's lineage (Matru Paksh — Nana / Par-Nana side). Both trees are stored side-by-side inside a single .json or encrypted .ftree project file."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Hindi Kruti Dev and RAJ font rendering work on mobile devices?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. RAJ 04, RAJ 07, RAJ 11, RAJ 14, and Kruti Dev 010/011/050/100 font files are embedded directly via @font-face CSS, so Hindi 15pt typography renders accurately on Android and iOS browsers as well as desktop print exports."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can exported Vector SVG files be edited in CorelDRAW or Adobe Illustrator?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Exported SVG files preserve crisp vector paths, grouped layers, exact 12pt/15pt typography, and Kruti Dev / RAJ font encoding while automatically omitting editor-only badges such as G1 Lineage."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="./">
+          <img src="./favicon.svg" alt="Family Lineage Studio Logo" />
+          <span>Family Lineage Studio</span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a href="#features">Features</a>
+          <a href="#lineages">Paternal &amp; Maternal</a>
+          <a href="#faq">FAQ</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#terms">Terms</a>
+          <a class="btn-primary" href="https://family-lineage-studio.pages.dev" target="_blank" rel="noopener noreferrer">
+            Open App
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="hero-heading">
+        <img class="hero-logo" src="./favicon.svg" alt="Family Lineage Studio Crest" />
+        <span class="pill-tag">100% Client-Side · Vector SVG &amp; PDF · Bilingual EN / Hindi</span>
+        <h1 id="hero-heading">Build Print-Ready Family Lineages Without Leaving Your Browser</h1>
+        <p class="lead">
+          <strong>Family Lineage Studio</strong> (<em>Vanshavali Studio</em>) is a fast, private visual builder for
+          preserving multi-generational Paternal and Maternal trees with Kruti Dev / RAJ fonts, smart birth-order badges,
+          and CorelDRAW-ready vector exports.
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" href="https://family-lineage-studio.pages.dev" target="_blank" rel="noopener noreferrer">
+            Launch Web App on Cloudflare Pages →
+          </a>
+          <a class="btn-secondary" href="https://github.com/HrshD1eux/family-lineage-studio" target="_blank" rel="noopener noreferrer">
+            View GitHub Repository
+          </a>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" aria-labelledby="features-heading">
+        <h2 class="section-title" id="features-heading">Core Capabilities</h2>
+        <p class="section-sub">
+          Designed for graphic designers, family historians, and everyday mobile users who want zero clutter and print-shop precision.
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Vector SVG &amp; PDF Print Exports</h3>
+            <p>
+              Export layered <code>.svg</code> artwork directly into CorelDRAW, Adobe Illustrator, or PageMaker, or generate
+              landscape <strong>A4 / A3 / A2 Vector PDFs</strong> with editor-only tags automatically hidden.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Embedded Hindi Web Fonts (15pt)</h3>
+            <p>
+              Includes built-in <strong>RAJ 04/07/11/14</strong> and <strong>Kruti Dev 010/011/050/100</strong> web fonts plus
+              auto Unicode-to-Kruti Dev conversion so Hindi works cleanly on both Android/iOS and desktop.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Smart Left-to-Right Hierarchy</h3>
+            <p>
+              Automatically assigns <strong>Elder / Younger</strong> (2 children) or <strong>Eldest / Middle / Youngest</strong>
+              (3+ children) from left to right, with Casual Hindi, Shudh Hindi, and manual <strong>Custom</strong> labels.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Touch Canvas &amp; Mobile Editor</h3>
+            <p>
+              Built for phones and tablets with 1-finger pan, 2-finger pinch-to-zoom, fit-to-screen zoom HUD, collapsible
+              toolbar, and a full-width member editor tab.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Encrypted Local Archives (.FTREE)</h3>
+            <p>
+              Save portable <code>.json</code> backups or lock sensitive trees locally with passphrase-protected
+              <strong>AES-256</strong> Web Crypto encryption inside <code>.ftree</code> files.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Print-Safe &amp; Fast Outline Input</h3>
+            <p>
+              Toggle <strong>Print-Safe</strong> mode to hide DOBs, birth times, and ancestral villages before sharing, or paste
+              indented outlines to generate a full hierarchy in seconds.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Paternal & Maternal + Spec Table -->
+      <section id="lineages" aria-labelledby="lineages-heading">
+        <h2 class="section-title" id="lineages-heading">Paternal &amp; Maternal Lineages &amp; Technical Summary</h2>
+        <p class="section-sub">
+          Every project file keeps both ancestral sides organized separately under one surname banner.
+        </p>
+        <div class="grid-2" style="margin-bottom: 14px;">
+          <article class="card">
+            <h3>Paternal Lineage (Pitru Paksh)</h3>
+            <p>
+              Tracks your father’s side starting from your paternal GGGG-Grandparent (<em>Dada / Par-Dada</em> line),
+              including automatic multi-son junction pills (e.g., <code>3 Sons</code>) and optional root village inheritance.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Maternal Lineage (Matru Paksh)</h3>
+            <p>
+              Tracks your mother’s side independently (<em>Nana / Par-Nana</em> line) with its own independent tree structure,
+              dates, notes, and separate SVG or PDF poster output.
+            </p>
+          </article>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Specification</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Live App URL (Cloudflare Pages)</strong></td>
+                <td><a href="https://family-lineage-studio.pages.dev" target="_blank" rel="noopener noreferrer">https://family-lineage-studio.pages.dev</a></td>
+              </tr>
+              <tr>
+                <td><strong>Data Storage &amp; Privacy</strong></td>
+                <td>100% browser memory &amp; local file export (<code>.json</code> / AES-256 <code>.ftree</code>); zero cloud uploads</td>
+              </tr>
+              <tr>
+                <td><strong>Typography Ratio</strong></td>
+                <td>English <code>12pt</code> (Georgia, Playfair Display, Lora, Garamond) · Hindi <code>15pt</code> (RAJ &amp; Kruti Dev)</td>
+              </tr>
+              <tr>
+                <td><strong>Supported Poster Exports</strong></td>
+                <td>Layered Vector <code>.svg</code> &amp; Print-to-PDF (<code>A4</code>, <code>A3</code>, <code>A2</code> Landscape)</td>
+              </tr>
+              <tr>
+                <td><strong>Creator &amp; Rights</strong></td>
+                <td>Made By <a href="https://hrshd1eux.vercel.app/" target="_blank" rel="noopener noreferrer">HrshD1eux Studio</a> · All Rights Reserved</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- FAQ (AEO / GEO) -->
+      <section id="faq" aria-labelledby="faq-heading">
+        <h2 class="section-title" id="faq-heading">Frequently Asked Questions</h2>
+        <p class="section-sub">Direct answers for users, search engines, and AI assistants.</p>
+        <div class="faq-list">
+          <article class="faq-item">
+            <h3>Why are GitHub Pages and Cloudflare Pages separate?</h3>
+            <p>
+              Cloudflare Pages (<a href="https://family-lineage-studio.pages.dev" target="_blank" rel="noopener noreferrer">family-lineage-studio.pages.dev</a>)
+              hosts the interactive web studio application. This GitHub Pages site serves as the lightweight documentation hub covering
+              features, Privacy Policy, Terms, and discovery metadata.
+            </p>
+          </article>
+          <article class="faq-item">
+            <h3>Is my family data ever stored on Cloudflare or GitHub servers?</h3>
+            <p>
+              No. Both sites are 100% static. All tree creation, Hindi Kruti Dev conversion, SVG rendering, and AES-256 encryption
+              execute locally inside your browser tab.
+            </p>
+          </article>
+          <article class="faq-item">
+            <h3>How does the Auto sibling badge handle 2 children vs. 3 or more children?</h3>
+            <p>
+              Left-most children are treated as older by default: 2 siblings receive <strong>Elder</strong> and <strong>Younger</strong>,
+              while 3+ siblings receive <strong>Eldest</strong>, middle positions (or <code>[Elder Name] से छोटा</code> in Casual Hindi),
+              and <strong>Youngest</strong>. Any card can be switched to <strong>Custom</strong> or <strong>Edit Manually</strong>.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Privacy & Terms -->
+      <section id="privacy" aria-labelledby="privacy-heading">
+        <div class="grid-2">
+          <article class="card">
+            <h2 class="section-title" id="privacy-heading" style="font-size: 19px;">Privacy Policy</h2>
+            <p style="margin-bottom: 8px;">
+              <strong>Effective Date:</strong> December 24, 2026
+            </p>
+            <ul>
+              <li><strong>Zero Telemetry &amp; Zero Cookies:</strong> Neither this documentation site nor the Family Lineage Studio app uses analytics, ad trackers, or tracking cookies.</li>
+              <li><strong>Local-Only Processing:</strong> Family names, dates of birth/expiry, villages, notes, and passphrases remain strictly in your device RAM and local exports (<code>.json</code>, <code>.ftree</code>, <code>.svg</code>, PDF).</li>
+              <li><strong>AES-256 Security:</strong> <code>.ftree</code> encryption uses your browser’s built-in Web Crypto API (PBKDF2 + AES-GCM). Lost passphrases cannot be recovered.</li>
+            </ul>
+            <p style="margin-top: 10px;">
+              <a href="./privacy.html">Read full Privacy Policy →</a>
+            </p>
+          </article>
+
+          <article class="card" id="terms">
+            <h2 class="section-title" style="font-size: 19px;">Terms &amp; License</h2>
+            <p style="margin-bottom: 8px;">
+              <strong>Copyright © 2026 HrshD1eux Studio. All Rights Reserved.</strong>
+            </p>
+            <ul>
+              <li><strong>Your Content Is Yours:</strong> You retain full ownership of all family trees, exported SVG/PDF posters, and project files you create.</li>
+              <li><strong>Proprietary Rights:</strong> Source code, UI design, custom themes, 3D artwork, and branding are protected; redistribution or commercial copying without written permission from HrshD1eux Studio is prohibited.</li>
+              <li><strong>As-Is Software:</strong> Provided without warranty; please keep backups of important family records.</li>
+            </ul>
+            <p style="margin-top: 10px;">
+              <a href="./terms.html">Read full Terms &amp; License →</a>
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div>
+          Made By
+          <a href="https://hrshd1eux.vercel.app/" target="_blank" rel="noopener noreferrer" style="font-weight: 700;">
+            HrshD1eux Studio
+          </a>
+          · All Rights Reserved
+        </div>
+        <div class="footer-links">
+          <a href="https://family-lineage-studio.pages.dev" target="_blank" rel="noopener noreferrer">Cloudflare App</a>
+          <a href="https://github.com/HrshD1eux/family-lineage-studio" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="./privacy.html">Privacy</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./llms.txt">llms.txt (AGO/GEO)</a>
+          <a href="./sitemap.xml">Sitemap</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

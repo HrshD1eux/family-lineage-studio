@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+
+# Search Engines & AI/LLM Discovery Crawlers (SEO / AEO / GEO / AGO)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+Sitemap: https://hrshd1eux.github.io/family-lineage-studio/sitemap.xml

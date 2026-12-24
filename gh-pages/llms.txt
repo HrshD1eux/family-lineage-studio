@@ -1,0 +1,25 @@
+# Family Lineage Studio (Vanshavali Vector Studio)
+
+> Privacy-first, browser-based family tree & Indian Vanshavali design studio built by HrshD1eux Studio (https://hrshd1eux.vercel.app/).
+
+## Primary Links
+- Live Interactive App (Cloudflare Pages): https://family-lineage-studio.pages.dev
+- Product Overview & Documentation (GitHub Pages): https://hrshd1eux.github.io/family-lineage-studio/
+- Source Repository: https://github.com/HrshD1eux/family-lineage-studio
+- Privacy Policy: https://hrshd1eux.github.io/family-lineage-studio/privacy.html
+- Terms & License (All Rights Reserved): https://hrshd1eux.github.io/family-lineage-studio/terms.html
+- Creator Studio: https://hrshd1eux.vercel.app/
+
+## What This App Does
+Family Lineage Studio lets users visually create, edit, and export multi-generational family trees starting from an ancestral root node (GGGG-Grandparent), without creating an account or uploading any family data to a server.
+
+## Key Capabilities
+- **Dual Lineages:** Separate Paternal (*Pitru Paksh*) and Maternal (*Matru Paksh*) trees in one project.
+- **Bilingual EN & Hindi Support:** `12pt` English typography paired with `15pt` embedded Hindi fonts (`RAJ 04/07/11/14`, `Kruti Dev 010/011/050/100`), plus automatic Unicode Hindi to Kruti Dev conversion.
+- **Smart Auto Birth Order:** Automatically labels siblings left-to-right (`Elder` / `Younger` for 2 children, `Eldest` / `Middle` / `Youngest` / ordinal for 3+), supports Casual vs. Shudh Hindi wording, and allows `Custom` overrides.
+- **Print-Grade Vector Output:** Exports CorelDRAW / Illustrator / PageMaker editable `.svg` files and `A4` / `A3` / `A2` Landscape Vector PDFs, stripping non-print helper badges automatically.
+- **Local Privacy & Encryption:** Zero tracking, zero server storage, Print-Safe privacy mode, plain `.json`, and passphrase-encrypted AES-256-GCM `.ftree` archives.
+- **Mobile Responsive:** Touch drag pan, 2-finger pinch-to-zoom, collapsible mobile tools drawer, and full-width inspector tab.
+
+## License
+Copyright (c) 2026 HrshD1eux Studio. All Rights Reserved.
