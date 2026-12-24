@@ -9,6 +9,7 @@ import {
   Lock,
   PencilLine,
   Printer,
+  Save,
   SlidersHorizontal,
   Wrench,
 } from 'lucide-react';
@@ -57,6 +58,16 @@ import type {
 } from './types';
 
 const AUTOSAVE_KEY = 'fls_autosave_v1';
+const AUTOSAVE_PREF_KEY = 'fls_autosave_enabled_v1';
+
+function loadAutosavePref(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return true;
+    return window.localStorage.getItem(AUTOSAVE_PREF_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 interface AutosavePayload {
   project: FamilyProject;
@@ -96,7 +107,8 @@ function loadAutosave(): AutosavePayload | null {
 }
 
 export function App() {
-  const savedDraft = useMemo(() => loadAutosave(), []);
+  const [autoSaveEnabled, setAutoSaveEnabled] = useState<boolean>(() => loadAutosavePref());
+  const savedDraft = useMemo(() => (loadAutosavePref() ? loadAutosave() : null), []);
   const [project, setProject] = useState<FamilyProject>(() => savedDraft?.project ?? createInitialProject());
   const [lineage, setLineage] = useState<LineageKey>(() => savedDraft?.lineage ?? 'paternal');
   const [selectedId, setSelectedId] = useState<string | null>(() => savedDraft?.selectedId ?? 'pat-gggg');
@@ -143,6 +155,7 @@ export function App() {
 
   // Continuously auto-save workspace locally so accidental Back or Refresh never loses work
   useEffect(() => {
+    if (!autoSaveEnabled) return;
     const saveDraft = () => {
       try {
         const payload: AutosavePayload = {
@@ -162,11 +175,11 @@ export function App() {
     saveDraft();
     window.addEventListener('pagehide', saveDraft);
     return () => window.removeEventListener('pagehide', saveDraft);
-  }, [project, lineage, selectedId, themeKey, lang, hideSensitive, printSize]);
+  }, [autoSaveEnabled, project, lineage, selectedId, themeKey, lang, hideSensitive, printSize]);
 
   // Warn on accidental refresh/close and intercept accidental first Back navigation while editing
   useEffect(() => {
-    if (!hasMeaningfulWork) return;
+    if (!autoSaveEnabled || !hasMeaningfulWork) return;
 
     if (!backGuardArmedRef.current) {
       try {
@@ -204,7 +217,26 @@ export function App() {
       window.removeEventListener('beforeunload', onBeforeUnload);
       window.removeEventListener('popstate', onPopState);
     };
-  }, [hasMeaningfulWork]);
+  }, [autoSaveEnabled, hasMeaningfulWork]);
+
+  const handleToggleAutoSave = () => {
+    const next = !autoSaveEnabled;
+    setAutoSaveEnabled(next);
+    try {
+      window.localStorage.setItem(AUTOSAVE_PREF_KEY, String(next));
+      if (!next) {
+        window.localStorage.removeItem(AUTOSAVE_KEY);
+        backGuardArmedRef.current = false;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    notify(
+      next
+        ? 'Auto-Save & Back/Refresh guard ON.'
+        : 'Auto-Save & Back/Refresh guard OFF (local draft cleared).'
+    );
+  };
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -863,6 +895,23 @@ export function App() {
             }}
           >
             <EyeOff size={13} /> {hideSensitive ? 'Hidden' : 'Print-Safe'}
+          </button>
+
+          <button
+            onClick={handleToggleAutoSave}
+            title={
+              autoSaveEnabled
+                ? 'Auto-Save & Back/Refresh Protection is ON (click to disable & clear local draft)'
+                : 'Auto-Save & Back/Refresh Protection is OFF (click to enable)'
+            }
+            style={{
+              ...toolBtnStyle,
+              borderColor: autoSaveEnabled ? '#99f6e4' : '#cbd5e1',
+              color: autoSaveEnabled ? '#0f766e' : '#64748b',
+              background: autoSaveEnabled ? '#f0fdfa' : '#f8fafc',
+            }}
+          >
+            <Save size={13} /> {autoSaveEnabled ? 'Auto-Save: On' : 'Auto-Save: Off'}
           </button>
 
           <button onClick={() => setShowTextModal(true)} title="Type or paste indented text list" style={toolBtnStyle}>
