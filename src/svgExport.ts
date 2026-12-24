@@ -176,7 +176,7 @@ function renderPlaqueSvg(
     : '';
 
   const glossSvg = !p.isUnknown
-    ? `<path d="${glossPath}" fill="url(#svg-plaque-gloss)" opacity="0.75" />`
+    ? `<path d="${glossPath}" fill="url(#svg-plaque-gloss)" opacity="${isSpouse ? '0.55' : '0.75'}" />`
     : '';
 
   const innerHighlight = !p.isUnknown
@@ -190,7 +190,7 @@ function renderPlaqueSvg(
       <path d="${shadowMid}" fill="${palette.frameOuter}" opacity="0.14" />
       <path d="${shadowNear}" fill="${palette.cardShadow}" opacity="0.88" />
       ${bevelEdgeSvg}
-      <path d="${outerPath}" fill="${fill}" stroke="${rimStroke}" stroke-width="1.85"${dash} />
+      <path d="${outerPath}" fill="${fill}" stroke="${rimStroke}" stroke-width="${isSpouse ? '2.25' : '1.85'}"${dash} />
       ${glossSvg}
       ${innerHighlight}
       <path d="${innerPath}" fill="none" stroke="${innerLineStroke}" stroke-width="1.0"${dash} />
@@ -490,15 +490,18 @@ export function generateStandaloneSvg(opts: {
       const bx2 = pn.spouseX;
       const midX = (bx1 + bx2) / 2;
       const by = pn.y + CARD_H / 2;
-      const couplePlate = `<rect x="${pn.primaryX - 10}" y="${pn.y - 12}" width="${CARD_W * 2 + COUPLE_GAP + 20}" height="${CARD_H + 24}" rx="16" fill="${palette.couplePlateFill}" fill-opacity="0.48" stroke="${palette.couplePlateStroke}" stroke-width="1.05" stroke-dasharray="4 3" />`;
+      const couplePlate = `<g>
+        <rect x="${pn.primaryX - 10}" y="${pn.y - 11}" width="${CARD_W * 2 + COUPLE_GAP + 20}" height="${CARD_H + 26}" rx="18" fill="${palette.frameOuter}" opacity="0.09" />
+        <rect x="${pn.primaryX - 12}" y="${pn.y - 14}" width="${CARD_W * 2 + COUPLE_GAP + 24}" height="${CARD_H + 28}" rx="18" fill="${palette.couplePlateFill}" fill-opacity="0.78" stroke="${palette.couplePlateStroke}" stroke-width="1.75" stroke-opacity="0.72" />
+      </g>`;
       const bridge = `<g>
-        <line x1="${bx1}" y1="${by - 2}" x2="${bx2}" y2="${by - 2}" stroke="${palette.connector}" stroke-width="1.4" />
-        <line x1="${bx1}" y1="${by + 2}" x2="${bx2}" y2="${by + 2}" stroke="${palette.spouseBorder}" stroke-width="1.4" />
-        <circle cx="${midX - 4}" cy="${by + 1.8}" r="8.5" fill="${palette.frameOuter}" opacity="0.18" />
-        <circle cx="${midX + 6}" cy="${by + 1.8}" r="8.5" fill="${palette.frameOuter}" opacity="0.18" />
-        <circle cx="${midX - 5}" cy="${by}" r="8.5" fill="url(#svg-pill-face)" stroke="${palette.accent}" stroke-width="1.65" />
-        <circle cx="${midX + 5}" cy="${by}" r="8.5" fill="${palette.spouseBg}" fill-opacity="0.7" stroke="${palette.spouseBorder}" stroke-width="1.65" />
-        <circle cx="${midX}" cy="${by}" r="2.8" fill="url(#svg-fl-core)" stroke="${palette.frameOuter}" stroke-width="0.5" />
+        <line x1="${bx1}" y1="${by - 2.6}" x2="${bx2}" y2="${by - 2.6}" stroke="${palette.accent}" stroke-width="2.4" />
+        <line x1="${bx1}" y1="${by + 2.6}" x2="${bx2}" y2="${by + 2.6}" stroke="${palette.spouseBorder}" stroke-width="2.4" />
+        <circle cx="${midX - 5}" cy="${by + 1.8}" r="10.5" fill="${palette.frameOuter}" opacity="0.2" />
+        <circle cx="${midX + 6}" cy="${by + 1.8}" r="10.5" fill="${palette.frameOuter}" opacity="0.2" />
+        <circle cx="${midX - 5.5}" cy="${by}" r="10.5" fill="#FFFFFF" stroke="${palette.accent}" stroke-width="2.2" />
+        <circle cx="${midX + 5.5}" cy="${by}" r="10.5" fill="${palette.spouseBg}" fill-opacity="0.85" stroke="${palette.spouseBorder}" stroke-width="2.2" />
+        <circle cx="${midX}" cy="${by}" r="3.4" fill="url(#svg-fl-core)" stroke="${palette.frameOuter}" stroke-width="0.7" />
       </g>`;
 
       return `<g id="node-${escapeXml(pn.node.id)}">\n      ${couplePlate}\n      ${pSvg}\n      ${bridge}\n      ${sSvg}\n    </g>`;
