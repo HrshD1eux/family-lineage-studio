@@ -44,7 +44,7 @@ import {
   uid,
   updateNode,
 } from './treeUtils';
-import type { FixLineageOptions, FixLineageSummary } from './treeUtils';
+import type { FixChangeEntry, FixLineageOptions, FixLineageSummary } from './treeUtils';
 import type {
   FamilyProject,
   HindiStyle,
@@ -426,6 +426,19 @@ export function App() {
     setSelectedId(res.project[lineage].id);
 
     const prior = openFixReport;
+    const entryMap = new Map<string, FixChangeEntry>();
+    for (const item of [...(prior?.entries ?? []), ...res.entries]) {
+      const existing = entryMap.get(item.id);
+      if (existing) {
+        const seen = new Set(existing.actions);
+        for (const a of item.actions) {
+          if (!seen.has(a)) existing.actions.push(a);
+        }
+      } else {
+        entryMap.set(item.id, { ...item, actions: [...item.actions] });
+      }
+    }
+    const mergedEntries = Array.from(entryMap.values());
     const merged: FixLineageSummary = {
       project: res.project,
       nodesRepaired: res.nodesRepaired + (prior?.nodesRepaired ?? 0),
@@ -433,12 +446,13 @@ export function App() {
       hindiCleared: res.hindiCleared + (prior?.hindiCleared ?? 0),
       villagesFilled: res.villagesFilled + (prior?.villagesFilled ?? 0),
       ordersReset: res.ordersReset + (prior?.ordersReset ?? 0),
-      changes: [...(prior?.changes ?? []), ...res.changes],
+      changes: mergedEntries.map((e) => `${e.gen ? `G${e.gen} · ` : ''}${e.name}: ${e.actions.join(', ')}`),
+      entries: mergedEntries,
     };
     setOpenFixReport(null);
     notify(
-      merged.changes.length > 0
-        ? `Fixed lineage (${merged.changes.length} update(s)).`
+      merged.entries.length > 0
+        ? `Fixed lineage (${merged.entries.length} card/setting update(s)).`
         : 'Lineage is already up to date.'
     );
     return merged;

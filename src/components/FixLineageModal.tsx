@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, CheckCircle2, Wrench, X } from 'lucide-react';
-import type { FixLineageOptions, FixLineageSummary } from '../treeUtils';
+import type { FixChangeEntry, FixLineageOptions, FixLineageSummary } from '../treeUtils';
 
 interface FixLineageModalProps {
   detectedIssues: string[];
@@ -10,7 +10,7 @@ interface FixLineageModalProps {
 
 /**
  * Interactive modal for upgrading/repairing older saved .json / .ftree lineage files
- * and reviewing an exact changelog of everything that changed.
+ * and reviewing a clean generation-grouped (G1, G2, G3...) What Changed report.
  */
 export const FixLineageModal: React.FC<FixLineageModalProps> = ({
   detectedIssues,
@@ -21,6 +21,36 @@ export const FixLineageModal: React.FC<FixLineageModalProps> = ({
   const [resetSiblingOrderToAuto, setResetSiblingOrderToAuto] = useState(true);
   const [inheritRootVillage, setInheritRootVillage] = useState(true);
   const [report, setReport] = useState<FixLineageSummary | null>(null);
+
+  const grouped = useMemo(() => {
+    if (!report) return [];
+    const settings: FixChangeEntry[] = [];
+    const byGen = new Map<number, FixChangeEntry[]>();
+    for (const entry of report.entries) {
+      if (entry.branch === 'Settings' || !entry.gen) {
+        settings.push(entry);
+      } else {
+        const list = byGen.get(entry.gen) ?? [];
+        list.push(entry);
+        byGen.set(entry.gen, list);
+      }
+    }
+    const groups: Array<{ key: string; badge: string; title: string; items: FixChangeEntry[] }> = [];
+    if (settings.length > 0) {
+      groups.push({ key: 'settings', badge: 'CFG', title: 'Project & Typography', items: settings });
+    }
+    Array.from(byGen.keys())
+      .sort((a, b) => a - b)
+      .forEach((gen) => {
+        groups.push({
+          key: `G${gen}`,
+          badge: `G${gen}`,
+          title: `Generation ${gen}`,
+          items: byGen.get(gen)!,
+        });
+      });
+    return groups;
+  }, [report]);
 
   return (
     <div
@@ -107,36 +137,145 @@ export const FixLineageModal: React.FC<FixLineageModalProps> = ({
               <MetricBox label="Villages" value={report.villagesFilled} />
             </div>
 
-            {report.changes.length > 0 ? (
+            {grouped.length > 0 ? (
               <div
                 style={{
                   background: '#f8fafc',
                   border: '1px solid #cbd5e1',
-                  borderRadius: 9,
-                  padding: '10px 12px',
-                  maxHeight: '42vh',
+                  borderRadius: 10,
+                  padding: '10px',
+                  maxHeight: '46vh',
                   overflowY: 'auto',
                   marginBottom: 16,
+                  display: 'grid',
+                  gap: 10,
                 }}
               >
-                <div style={{ fontSize: 11.5, fontWeight: 700, color: '#0f172a', marginBottom: 6 }}>
-                  Detailed Changes:
-                </div>
-                <ul
-                  style={{
-                    margin: 0,
-                    paddingLeft: 18,
-                    display: 'grid',
-                    gap: 5,
-                    fontSize: 12,
-                    color: '#334155',
-                    lineHeight: 1.45,
-                  }}
-                >
-                  {report.changes.map((chg, idx) => (
-                    <li key={idx}>{chg}</li>
-                  ))}
-                </ul>
+                {grouped.map((grp) => (
+                  <div
+                    key={grp.key}
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: 9,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        padding: '6px 10px',
+                        background: '#f1f5f9',
+                        borderBottom: '1px solid #e2e8f0',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            padding: '2px 7px',
+                            borderRadius: 999,
+                            background: '#0f766e',
+                            color: '#ffffff',
+                          }}
+                        >
+                          {grp.badge}
+                        </span>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: '#0f172a' }}>{grp.title}</span>
+                      </div>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: '#64748b' }}>
+                        {grp.items.length} {grp.items.length === 1 ? 'item' : 'items'}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'grid' }}>
+                      {grp.items.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          style={{
+                            padding: '7px 10px',
+                            borderTop: idx > 0 ? '1px solid #f1f5f9' : 'none',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '4px 10px',
+                          }}
+                        >
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                            <strong style={{ fontSize: 12, color: '#0f172a', wordBreak: 'break-word' }}>
+                              {item.name}
+                            </strong>
+                            {item.role === 'Spouse' && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: '1px 6px',
+                                  borderRadius: 999,
+                                  background: '#f0fdfa',
+                                  border: '1px solid #99f6e4',
+                                  color: '#0f766e',
+                                }}
+                              >
+                                Spouse
+                              </span>
+                            )}
+                            {item.branch === 'Maternal' && (
+                              <span
+                                style={{
+                                  fontSize: 10,
+                                  fontWeight: 700,
+                                  padding: '1px 6px',
+                                  borderRadius: 999,
+                                  background: '#eff6ff',
+                                  border: '1px solid #bfdbfe',
+                                  color: '#1d4ed8',
+                                }}
+                              >
+                                Maternal
+                              </span>
+                            )}
+                          </div>
+
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                            {item.actions.map((act, ai) => (
+                              <span
+                                key={ai}
+                                style={{
+                                  fontSize: 10.5,
+                                  fontWeight: 600,
+                                  padding: '2px 7px',
+                                  borderRadius: 6,
+                                  background: act.startsWith('Order')
+                                    ? '#ffedd5'
+                                    : act.startsWith('Rebuilt') || act.startsWith('Hindi')
+                                    ? '#fef3c7'
+                                    : act.startsWith('Village')
+                                    ? '#ecfdf5'
+                                    : '#f1f5f9',
+                                  color: act.startsWith('Order')
+                                    ? '#9a3412'
+                                    : act.startsWith('Rebuilt') || act.startsWith('Hindi')
+                                    ? '#92400e'
+                                    : act.startsWith('Village')
+                                    ? '#047857'
+                                    : '#334155',
+                                }}
+                              >
+                                {act}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : (
               <div
