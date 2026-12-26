@@ -4,7 +4,9 @@ import type { FixChangeEntry, FixLineageOptions, FixLineageSummary } from '../tr
 
 interface FixLineageModalProps {
   detectedIssues: string[];
+  hasLegacyIssues?: boolean;
   onApply: (options: FixLineageOptions) => FixLineageSummary;
+  onSkip?: () => void;
   onClose: () => void;
 }
 
@@ -14,11 +16,14 @@ interface FixLineageModalProps {
  */
 export const FixLineageModal: React.FC<FixLineageModalProps> = ({
   detectedIssues,
+  hasLegacyIssues,
   onApply,
+  onSkip,
   onClose,
 }) => {
-  const [rebuildHindi, setRebuildHindi] = useState(true);
-  const [resetSiblingOrderToAuto, setResetSiblingOrderToAuto] = useState(true);
+  const defaultLegacy = hasLegacyIssues ?? detectedIssues.length > 0;
+  const [rebuildHindi, setRebuildHindi] = useState(defaultLegacy);
+  const [resetSiblingOrderToAuto, setResetSiblingOrderToAuto] = useState(defaultLegacy);
   const [inheritRootVillage, setInheritRootVillage] = useState(true);
   const [report, setReport] = useState<FixLineageSummary | null>(null);
 
@@ -410,7 +415,7 @@ export const FixLineageModal: React.FC<FixLineageModalProps> = ({
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={onSkip ?? onClose}
                 style={{
                   background: '#f8fafc',
                   color: '#334155',

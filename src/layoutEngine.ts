@@ -663,24 +663,6 @@ export function heritageLogoTransform(cx: number, topY: number, height = 46): st
 }
 
 /**
- * Symmetric Tree-of-Life crest SVG paths centered at (cx, topY)
- */
-export function heritageCrestPaths(cx: number, topY: number) {
-  const trunk = `M ${cx} ${topY + 34} L ${cx} ${topY + 8}`;
-  const branches = [
-    `M ${cx} ${topY + 26} Q ${cx - 10} ${topY + 23} ${cx - 18} ${topY + 14}`,
-    `M ${cx} ${topY + 26} Q ${cx + 10} ${topY + 23} ${cx + 18} ${topY + 14}`,
-    `M ${cx} ${topY + 18} Q ${cx - 8} ${topY + 15} ${cx - 13} ${topY + 7}`,
-    `M ${cx} ${topY + 18} Q ${cx + 8} ${topY + 15} ${cx + 13} ${topY + 7}`,
-  ].join(' ');
-  const crown = `M ${cx} ${topY} C ${cx + 5} ${topY + 5} ${cx + 5} ${topY + 9} ${cx} ${topY + 12} C ${cx - 5} ${topY + 9} ${cx - 5} ${topY + 5} ${cx} ${topY} Z`;
-  const leftLeaf = `M ${cx - 18} ${topY + 14} C ${cx - 24} ${topY + 12} ${cx - 25} ${topY + 6} ${cx - 19} ${topY + 6} C ${cx - 15} ${topY + 8} ${cx - 15} ${topY + 12} ${cx - 18} ${topY + 14} Z`;
-  const rightLeaf = `M ${cx + 18} ${topY + 14} C ${cx + 24} ${topY + 12} ${cx + 25} ${topY + 6} ${cx + 19} ${topY + 6} C ${cx + 15} ${topY + 8} ${cx + 15} ${topY + 12} ${cx + 18} ${topY + 14} Z`;
-  const roots = `M ${cx - 16} ${topY + 35} Q ${cx} ${topY + 31} ${cx + 16} ${topY + 35}`;
-  return { trunk, branches, crown, leftLeaf, rightLeaf, roots };
-}
-
-/**
  * 3D embossed mandala rosette + sweeping architectural parchment ribbons + border clasps for poster background
  */
 export function background3dData(width: number, height: number, cx: number) {

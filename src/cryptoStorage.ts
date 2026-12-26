@@ -20,7 +20,11 @@ function fromBase64(b64: string): Uint8Array {
   return bytes;
 }
 
-async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey> {
+async function deriveKey(
+  password: string,
+  salt: Uint8Array,
+  iterations = ITERATIONS
+): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const baseKey = await crypto.subtle.importKey(
     'raw',
@@ -33,7 +37,7 @@ async function deriveKey(password: string, salt: Uint8Array): Promise<CryptoKey>
     {
       name: 'PBKDF2',
       salt: salt as BufferSource,
-      iterations: ITERATIONS,
+      iterations,
       hash: 'SHA-256',
     },
     baseKey,
@@ -76,13 +80,26 @@ export async function decryptProject(
   password: string
 ): Promise<FamilyProject> {
   const payload = JSON.parse(rawText);
-  if (payload?.format !== MAGIC) {
+  if (
+    !payload ||
+    typeof payload !== 'object' ||
+    payload.format !== MAGIC ||
+    (payload.alg && payload.alg !== 'AES-256-GCM') ||
+    (payload.kdf && payload.kdf !== 'PBKDF2-SHA256') ||
+    typeof payload.salt !== 'string' ||
+    typeof payload.iv !== 'string' ||
+    typeof payload.ciphertext !== 'string'
+  ) {
     throw new Error('Not a valid encrypted .ftree file.');
   }
   const salt = fromBase64(payload.salt);
   const iv = fromBase64(payload.iv);
   const ciphertext = fromBase64(payload.ciphertext);
-  const key = await deriveKey(password, salt);
+  if (salt.length < 8 || iv.length !== 12 || ciphertext.length < 16) {
+    throw new Error('Corrupted .ftree cryptographic envelope.');
+  }
+  const iterations = Math.max(ITERATIONS, Math.trunc(Number(payload.iterations) || ITERATIONS));
+  const key = await deriveKey(password, salt, iterations);
   const plainBuf = await crypto.subtle.decrypt(
     { name: 'AES-GCM', iv: iv as BufferSource },
     key,

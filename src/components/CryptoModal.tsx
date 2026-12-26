@@ -18,10 +18,28 @@ export const CryptoModal: React.FC<CryptoModalProps> = ({
   const [confirm, setConfirm] = useState('');
   const [localError, setLocalError] = useState('');
 
+  const minLen = mode === 'encrypt' ? 8 : 4;
+
+  const strengthInfo = (() => {
+    if (mode !== 'encrypt' || password.length === 0) return null;
+    let score = 0;
+    if (password.length >= 8) score++;
+    if (password.length >= 12) score++;
+    if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score++;
+    if (/\d/.test(password) || /[^A-Za-z0-9]/.test(password)) score++;
+    if (password.length < 8) return { label: 'Too short (min 8 chars)', color: '#b91c1c' };
+    if (score <= 2) return { label: 'Fair — add numbers/symbols or more words', color: '#b45309' };
+    return { label: 'Strong passphrase', color: '#0f766e' };
+  })();
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 4) {
-      setLocalError('Use a passphrase of at least 4 characters (longer is stronger).');
+    if (password.length < minLen) {
+      setLocalError(
+        mode === 'encrypt'
+          ? 'Use a passphrase of at least 8 characters (a multi-word phrase is strongest).'
+          : 'Enter the passphrase (at least 4 characters).'
+      );
       return;
     }
     if (mode === 'encrypt' && password !== confirm) {
@@ -103,9 +121,14 @@ export const CryptoModal: React.FC<CryptoModalProps> = ({
             autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Enter passphrase"
+            placeholder={mode === 'encrypt' ? 'At least 8 characters' : 'Enter passphrase'}
             style={inputStyle}
           />
+          {strengthInfo && (
+            <div style={{ marginTop: 4, fontSize: 11, fontWeight: 600, color: strengthInfo.color }}>
+              {strengthInfo.label}
+            </div>
+          )}
         </div>
 
         {mode === 'encrypt' && (

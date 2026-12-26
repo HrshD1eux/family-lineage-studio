@@ -2,6 +2,9 @@ import { createInitialProject, makePerson } from './sampleData';
 import type { BirthOrder, ChildGender, FamilyProject, PersonInfo, TreeNode } from './types';
 
 export function uid(prefix = 'n'): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return `${prefix}-${globalThis.crypto.randomUUID().slice(0, 12)}`;
+  }
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
@@ -9,6 +12,15 @@ export function findNode(root: TreeNode, id: string): TreeNode | null {
   if (root.id === id) return root;
   for (const child of root.children) {
     const hit = findNode(child, id);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export function findParentNode(root: TreeNode, targetId: string): TreeNode | null {
+  for (const child of root.children) {
+    if (child.id === targetId) return root;
+    const hit = findParentNode(child, targetId);
     if (hit) return hit;
   }
   return null;
@@ -134,6 +146,146 @@ export function addParentAbove(
   return { root: insertAbove(root), newId };
 }
 
+export interface InsertIntermediateParentOptions {
+  name?: string;
+  gender?: ChildGender;
+  living?: boolean;
+  includeSpouse?: boolean;
+}
+
+/**
+ * Inserts a new intermediate parent under `parentId`, moving the specified `childIds`
+ * (preserving their left-to-right order) beneath that new node.
+ * Useful when grandchildren were accidentally added directly to an ancestor.
+ */
+export function insertParentForChildren(
+  root: TreeNode,
+  parentId: string,
+  childIds: string[],
+  opts: InsertIntermediateParentOptions = {}
+): { root: TreeNode; newId: string } {
+  const selectedSet = new Set(childIds);
+  if (selectedSet.size === 0) {
+    return { root, newId: parentId };
+  }
+
+  const parent = findNode(root, parentId);
+  if (!parent || !parent.children.some((c) => selectedSet.has(c.id))) {
+    return { root, newId: parentId };
+  }
+
+  const newId = uid('p');
+  const rootVillage = root.primary.origin || '';
+  const rootVillageKruti = root.primary.originKruti || '';
+  const cleanName = (opts.name || '').trim() || '[Unknown Ancestor]';
+  const living = opts.living ?? false;
+  const includeSpouse = opts.includeSpouse ?? true;
+
+  const nextRoot = updateNode(root, parentId, (node) => {
+    const movedChildren: TreeNode[] = [];
+    const remainingChildren: TreeNode[] = [];
+    let insertIdx = -1;
+
+    node.children.forEach((child) => {
+      if (selectedSet.has(child.id)) {
+        if (insertIdx === -1) insertIdx = remainingChildren.length;
+        movedChildren.push(child);
+      } else {
+        remainingChildren.push(child);
+      }
+    });
+
+    if (movedChildren.length === 0) return node;
+
+    const newParentNode: TreeNode = {
+      id: newId,
+      primary: makePerson(cleanName, {
+        gender: opts.gender ?? 'son',
+        isUnknown: cleanName.startsWith('[') || /unknown/i.test(cleanName),
+        living,
+        origin: rootVillage,
+        originKruti: rootVillageKruti,
+      }),
+      ...(includeSpouse
+        ? {
+            spouse: makePerson('[Unknown Spouse]', {
+              living,
+              origin: rootVillage,
+              originKruti: rootVillageKruti,
+            }),
+          }
+        : {}),
+      children: movedChildren,
+    };
+
+    const nextChildren = [...remainingChildren];
+    nextChildren.splice(insertIdx, 0, newParentNode);
+    return { ...node, children: nextChildren };
+  });
+
+  return { root: nextRoot, newId };
+}
+
+/**
+ * Adds a brother ('son') or sister ('daughter') directly beside `targetId`.
+ * If `targetId` is the root node, wraps root under a new ancestor and places
+ * the sibling alongside it.
+ */
+export function addSiblingNode(
+  root: TreeNode,
+  targetId: string,
+  gender: ChildGender = 'son',
+  name = '[New Member]'
+): { root: TreeNode; newId: string } {
+  const newId = uid('p');
+  const rootVillage = root.primary.origin || '';
+  const rootVillageKruti = root.primary.originKruti || '';
+  const sibling: TreeNode = {
+    id: newId,
+    primary: makePerson(name, {
+      gender,
+      isUnknown: name.startsWith('['),
+      living: true,
+      origin: rootVillage,
+      originKruti: rootVillageKruti,
+    }),
+    children: [],
+  };
+
+  if (root.id === targetId) {
+    const ancId = uid('anc');
+    const ancestor: TreeNode = {
+      id: ancId,
+      primary: makePerson('[Unknown Ancestor]', {
+        living: false,
+        origin: rootVillage,
+        originKruti: rootVillageKruti,
+      }),
+      spouse: makePerson('[Unknown Spouse]', {
+        living: false,
+        origin: rootVillage,
+        originKruti: rootVillageKruti,
+      }),
+      children: [root, sibling],
+    };
+    return { root: ancestor, newId };
+  }
+
+  const parent = findParentNode(root, targetId);
+  if (!parent) {
+    return { root, newId: targetId };
+  }
+
+  const nextRoot = updateNode(root, parent.id, (pNode) => {
+    const idx = pNode.children.findIndex((c) => c.id === targetId);
+    const nextChildren = [...pNode.children];
+    nextChildren.splice(idx === -1 ? nextChildren.length : idx + 1, 0, sibling);
+    return { ...pNode, children: nextChildren };
+  });
+
+  return { root: nextRoot, newId };
+}
+
 export function deleteNode(root: TreeNode, targetId: string): TreeNode | null {
   if (root.id === targetId) return null;
   const nextChildren: TreeNode[] = [];
@@ -210,10 +362,15 @@ export function countStats(root: TreeNode): {
   return { nodes, people, unknown, generations: maxDepth };
 }
 
+function isExactDateToken(part: string): boolean {
+  return /^\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}$/.test(part) || /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(part);
+}
+
 function parsePersonChunk(raw: string, fallbackVillage: string): PersonInfo {
   const s = raw.trim();
   const metaMatch = s.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
   let name = s;
+  let dob = '';
   let circa = '';
   let origin = '';
   if (metaMatch) {
@@ -221,7 +378,9 @@ function parsePersonChunk(raw: string, fallbackVillage: string): PersonInfo {
     const meta = metaMatch[2].trim();
     const parts = meta.split(',').map((p) => p.trim()).filter(Boolean);
     for (const part of parts) {
-      if (/^[~?\d\-–—s]+$/i.test(part) || /^c\.\s*\d+/i.test(part)) {
+      if (isExactDateToken(part)) {
+        dob = part;
+      } else if (/^[~?\d\-–—s]+$/i.test(part) || /^c\.\s*\d+/i.test(part)) {
         circa = part;
       } else {
         origin = origin ? `${origin}, ${part}` : part;
@@ -229,12 +388,97 @@ function parsePersonChunk(raw: string, fallbackVillage: string): PersonInfo {
     }
   }
   return makePerson(name || '[Unknown]', {
+    dob,
     circa,
     origin: origin || fallbackVillage,
   });
 }
 
-export function parseIndentedText(input: string, fallbackVillage = ''): TreeNode {
+function mergePersonMetadata(parsed: PersonInfo, prev: PersonInfo): PersonInfo {
+  const sameOrigin = parsed.origin.trim().toLowerCase() === prev.origin.trim().toLowerCase();
+  return {
+    ...prev,
+    name: parsed.name,
+    isUnknown: parsed.isUnknown,
+    dob: parsed.dob || (parsed.circa ? '' : prev.dob),
+    circa: parsed.circa || (parsed.dob ? '' : prev.circa),
+    origin: parsed.origin,
+    originKruti: sameOrigin ? prev.originKruti : '',
+  };
+}
+
+function preserveMetadataFromTree(parsedRoot: TreeNode, prevRoot: TreeNode): TreeNode {
+  const exactMatches = new Map<string, TreeNode[]>();
+  const nameMatches = new Map<string, TreeNode[]>();
+  const usedNodes = new Set<TreeNode>();
+
+  const indexTree = (node: TreeNode, depth: number) => {
+    const key = node.primary.name.trim().toLowerCase();
+    const exactKey = `${depth}:${key}`;
+    const exactBucket = exactMatches.get(exactKey) ?? [];
+    exactBucket.push(node);
+    exactMatches.set(exactKey, exactBucket);
+
+    const nameBucket = nameMatches.get(key) ?? [];
+    nameBucket.push(node);
+    nameMatches.set(key, nameBucket);
+
+    for (const c of node.children) indexTree(c, depth + 1);
+  };
+  indexTree(prevRoot, 0);
+
+  const takeMatch = (name: string, depth: number): TreeNode | undefined => {
+    const key = name.trim().toLowerCase();
+    const exactBucket = exactMatches.get(`${depth}:${key}`);
+    if (exactBucket) {
+      while (exactBucket.length > 0) {
+        const candidate = exactBucket.shift()!;
+        if (!usedNodes.has(candidate)) {
+          usedNodes.add(candidate);
+          return candidate;
+        }
+      }
+    }
+    const nameBucket = nameMatches.get(key);
+    if (nameBucket) {
+      while (nameBucket.length > 0) {
+        const candidate = nameBucket.shift()!;
+        if (!usedNodes.has(candidate)) {
+          usedNodes.add(candidate);
+          return candidate;
+        }
+      }
+    }
+    return undefined;
+  };
+
+  const walk = (node: TreeNode, depth: number): TreeNode => {
+    const matched = takeMatch(node.primary.name, depth);
+    const nextPrimary = matched ? mergePersonMetadata(node.primary, matched.primary) : node.primary;
+    let nextSpouse = node.spouse;
+    if (node.spouse && matched?.spouse) {
+      const parsedSpouseKey = node.spouse.name.trim().toLowerCase();
+      const prevSpouseKey = matched.spouse.name.trim().toLowerCase();
+      if (parsedSpouseKey === prevSpouseKey) {
+        nextSpouse = mergePersonMetadata(node.spouse, matched.spouse);
+      }
+    }
+    return {
+      id: matched?.id ?? node.id,
+      primary: nextPrimary,
+      ...(nextSpouse ? { spouse: nextSpouse } : {}),
+      children: node.children.map((c) => walk(c, depth + 1)),
+    };
+  };
+
+  return walk(parsedRoot, 0);
+}
+
+export function parseIndentedText(
+  input: string,
+  fallbackVillage = '',
+  preserveFrom?: TreeNode
+): TreeNode {
   const lines = input
     .split(/\r?\n/)
     .map((ln) => ln.replace(/\t/g, '  '))
@@ -294,12 +538,17 @@ export function parseIndentedText(input: string, fallbackVillage = ''): TreeNode
     stack.push({ indent, node });
   }
 
-  if (roots.length === 1) return roots[0];
-  return {
-    id: uid('root'),
-    primary: makePerson('[Unknown GGGG-Grandfather]', { origin: fallbackVillage }),
-    children: roots,
-  };
+  let parsedRoot: TreeNode;
+  if (roots.length === 1) {
+    parsedRoot = roots[0];
+  } else {
+    parsedRoot = {
+      id: uid('root'),
+      primary: makePerson('[Unknown GGGG-Grandfather]', { origin: fallbackVillage }),
+      children: roots,
+    };
+  }
+  return preserveFrom ? preserveMetadataFromTree(parsedRoot, preserveFrom) : parsedRoot;
 }
 
 function formatPersonChunk(p: PersonInfo): string {
@@ -435,7 +684,6 @@ export function detectLegacyLineageIssues(rawObj: unknown): string[] {
   }
 
   let missingFields = 0;
-  let staleKruti = 0;
   const inspectTree = (node: unknown) => {
     if (!node || typeof node !== 'object') return;
     const n = node as Partial<TreeNode>;
@@ -444,9 +692,6 @@ export function detectLegacyLineageIssues(rawObj: unknown): string[] {
       if (!person) continue;
       if (person.dod === undefined || person.originKruti === undefined || person.nameKruti === undefined) {
         missingFields += 1;
-      }
-      if (person.nameKruti && person.nameKruti.trim().length > 0) {
-        staleKruti += 1;
       }
     }
     if (Array.isArray(n.children)) {
@@ -458,9 +703,6 @@ export function detectLegacyLineageIssues(rawObj: unknown): string[] {
 
   if (missingFields > 0) {
     issues.push(`${missingFields} member card(s) missing newer fields (DOD, birth order, or village metadata).`);
-  }
-  if (staleKruti > 0) {
-    issues.push(`${staleKruti} cached Hindi override(s) — optional rebuild with upgraded converter.`);
   }
   return issues;
 }

@@ -17,6 +17,7 @@ import { BrandLogo } from './components/BrandLogo';
 import { ConfirmModal, type DialogState } from './components/ConfirmModal';
 import { CryptoModal } from './components/CryptoModal';
 import { FixLineageModal } from './components/FixLineageModal';
+import { InsertParentModal } from './components/InsertParentModal';
 import { InspectorPanel } from './components/InspectorPanel';
 import { TextImportModal } from './components/TextImportModal';
 import { TreeCanvas } from './components/TreeCanvas';
@@ -34,18 +35,21 @@ import { downloadTextFile, generateStandaloneSvg, printVectorPdf } from './svgEx
 import {
   addChildNode,
   addParentAbove,
+  addSiblingNode,
   countStats,
   deleteNode,
   detectLegacyLineageIssues,
   findNode,
+  findParentNode,
   fixOlderLineageProject,
   getSiblingPosition,
+  insertParentForChildren,
   moveSibling,
   syncRootVillage,
   uid,
   updateNode,
 } from './treeUtils';
-import type { FixChangeEntry, FixLineageOptions, FixLineageSummary } from './treeUtils';
+import type { FixLineageOptions, FixLineageSummary, InsertIntermediateParentOptions } from './treeUtils';
 import type {
   ChildGender,
   FamilyProject,
@@ -127,7 +131,15 @@ export function App() {
   const [toast, setToast] = useState<string>('');
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [fixIssues, setFixIssues] = useState<string[] | null>(null);
-  const [openFixReport, setOpenFixReport] = useState<FixLineageSummary | null>(null);
+  const [pendingFixImport, setPendingFixImport] = useState<{
+    rawParsed: unknown;
+    label: string;
+    issues: string[];
+  } | null>(null);
+  const [insertParentModalState, setInsertParentModalState] = useState<{
+    parentId: string;
+    focusChildId?: string;
+  } | null>(null);
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 900 : false
   );
@@ -153,8 +165,9 @@ export function App() {
 
   const backGuardArmedRef = useRef(false);
   const lastBackWarnAtRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
 
-  // Continuously auto-save workspace locally so accidental Back or Refresh never loses work
+  // Debounced local auto-save + synchronous flush on pagehide so accidental Back or Refresh never loses work
   useEffect(() => {
     if (!autoSaveEnabled) return;
     const saveDraft = () => {
@@ -173,9 +186,12 @@ export function App() {
         // Ignore storage quota / private mode errors
       }
     };
-    saveDraft();
+    const timer = window.setTimeout(saveDraft, 300);
     window.addEventListener('pagehide', saveDraft);
-    return () => window.removeEventListener('pagehide', saveDraft);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pagehide', saveDraft);
+    };
   }, [autoSaveEnabled, project, lineage, selectedId, themeKey, lang, hideSensitive, printSize]);
 
   // Warn on accidental refresh/close and intercept accidental first Back navigation while editing
@@ -298,8 +314,22 @@ export function App() {
 
   const notify = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast((cur) => (cur === msg ? '' : cur)), 3200);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast('');
+      toastTimerRef.current = null;
+    }, 3200);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const setActiveRoot = (nextRoot: TreeNode) => {
     setProject((prev) => ({
@@ -377,10 +407,44 @@ export function App() {
     setSelectedId(newId);
   };
 
+  const handleAddSibling = (targetId: string, gender: ChildGender) => {
+    const { root: nextRoot, newId } = addSiblingNode(activeRoot, targetId, gender);
+    setActiveRoot(nextRoot);
+    setSelectedId(newId);
+  };
+
   const handleAddParentAbove = (targetId: string) => {
+    const parent = findParentNode(activeRoot, targetId);
+    if (parent && parent.children.length > 1) {
+      setInsertParentModalState({ parentId: parent.id, focusChildId: targetId });
+      return;
+    }
     const { root: nextRoot, newId } = addParentAbove(activeRoot, targetId);
     setActiveRoot(nextRoot);
     setSelectedId(newId);
+  };
+
+  const handleInsertParentForChildren = (parentId: string) => {
+    const parent = findNode(activeRoot, parentId);
+    if (!parent || parent.children.length === 0) return;
+    setInsertParentModalState({ parentId });
+  };
+
+  const handleConfirmInsertParent = (
+    childIds: string[],
+    opts: InsertIntermediateParentOptions
+  ) => {
+    if (!insertParentModalState) return;
+    const { root: nextRoot, newId } = insertParentForChildren(
+      activeRoot,
+      insertParentModalState.parentId,
+      childIds,
+      opts
+    );
+    setActiveRoot(nextRoot);
+    setSelectedId(newId);
+    setInsertParentModalState(null);
+    notify(`Inserted parent above ${childIds.length} child${childIds.length === 1 ? '' : 'ren'}.`);
   };
 
   const handleMoveSibling = (dir: -1 | 1) => {
@@ -418,6 +482,8 @@ export function App() {
     const fresh = createInitialProject();
     fresh.paternal.id = uid('pat');
     fresh.maternal.id = uid('mat');
+    backGuardArmedRef.current = false;
+    lastBackWarnAtRef.current = 0;
     try {
       window.localStorage.removeItem(AUTOSAVE_KEY);
     } catch {
@@ -454,56 +520,55 @@ export function App() {
   };
 
   const applyFixOlderLineage = (opts: FixLineageOptions): FixLineageSummary => {
-    const res = fixOlderLineageProject(project, opts);
+    const source = pendingFixImport ? pendingFixImport.rawParsed : project;
+    const res = fixOlderLineageProject(source, opts);
     setProject(res.project);
     setSelectedId(res.project[lineage].id);
-
-    const prior = openFixReport;
-    const entryMap = new Map<string, FixChangeEntry>();
-    for (const item of [...(prior?.entries ?? []), ...res.entries]) {
-      const existing = entryMap.get(item.id);
-      if (existing) {
-        const seen = new Set(existing.actions);
-        for (const a of item.actions) {
-          if (!seen.has(a)) existing.actions.push(a);
-        }
-      } else {
-        entryMap.set(item.id, { ...item, actions: [...item.actions] });
-      }
-    }
-    const mergedEntries = Array.from(entryMap.values());
-    const merged: FixLineageSummary = {
-      project: res.project,
-      nodesRepaired: res.nodesRepaired + (prior?.nodesRepaired ?? 0),
-      fontsUpdated: res.fontsUpdated || Boolean(prior?.fontsUpdated),
-      hindiCleared: res.hindiCleared + (prior?.hindiCleared ?? 0),
-      villagesFilled: res.villagesFilled + (prior?.villagesFilled ?? 0),
-      ordersReset: res.ordersReset + (prior?.ordersReset ?? 0),
-      changes: mergedEntries.map((e) => `${e.gen ? `G${e.gen} · ` : ''}${e.name}: ${e.actions.join(', ')}`),
-      entries: mergedEntries,
-    };
-    setOpenFixReport(null);
+    setPendingFixImport(null);
     notify(
-      merged.entries.length > 0
-        ? `Fixed lineage (${merged.entries.length} card/setting update(s)).`
+      res.entries.length > 0
+        ? `Fixed lineage (${res.entries.length} card/setting update(s)).`
         : 'Lineage is already up to date.'
     );
-    return merged;
+    return res;
+  };
+
+  const skipPendingImport = () => {
+    if (pendingFixImport) {
+      const normalized = fixOlderLineageProject(pendingFixImport.rawParsed, {}).project;
+      setProject(normalized);
+      setSelectedId(normalized[lineage].id);
+      notify(`Loaded ${pendingFixImport.label} without optional repairs.`);
+      setPendingFixImport(null);
+    }
+    setFixIssues(null);
   };
 
   const loadOpenedProject = (rawParsed: unknown, label: string) => {
     const issues = detectLegacyLineageIssues(rawParsed);
-    const initialFix = fixOlderLineageProject(rawParsed);
-    setProject(initialFix.project);
-    setSelectedId(initialFix.project[lineage].id);
-    if (issues.length > 0 || initialFix.changes.length > 0) {
-      setOpenFixReport(initialFix);
+    if (issues.length > 0) {
+      setPendingFixImport({ rawParsed, label, issues });
       setFixIssues(issues);
-      notify(`Loaded ${label} — review & fix older fields.`);
-    } else {
-      setOpenFixReport(null);
-      notify(`Loaded ${label}`);
+      notify(`Opened ${label} — review & confirm upgrades.`);
+      return;
     }
+
+    const check = fixOlderLineageProject(rawParsed);
+    const hasDual = Boolean(
+      rawParsed &&
+        typeof rawParsed === 'object' &&
+        'paternal' in rawParsed &&
+        'maternal' in rawParsed
+    );
+    const loadedProject =
+      hasDual && check.nodesRepaired === 0 && !check.fontsUpdated && check.changes.length === 0
+        ? (rawParsed as FamilyProject)
+        : check.project;
+
+    setPendingFixImport(null);
+    setProject(loadedProject);
+    setSelectedId(loadedProject[lineage].id);
+    notify(`Loaded ${label}`);
   };
 
   const handleFilePick: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
@@ -921,7 +986,7 @@ export function App() {
 
           <button
             onClick={() => {
-              setOpenFixReport(null);
+              setPendingFixImport(null);
               setFixIssues(detectLegacyLineageIssues(project));
             }}
             title="Fix & upgrade older lineage files (schema, Hindi text, fonts, sibling order & villages)"
@@ -1068,6 +1133,7 @@ export function App() {
             onOpenInspector={() => setMobileTab('edit')}
             onSelect={setSelectedId}
             onAddChild={handleAddChild}
+            onAddSibling={handleAddSibling}
             onAddParent={handleAddParentAbove}
             onAddSpouse={handleAddSpouse}
           />
@@ -1089,7 +1155,11 @@ export function App() {
             onAddSpouse={() => selectedNode && handleAddSpouse(selectedNode.id)}
             onRemoveSpouse={handleRemoveSpouse}
             onAddChild={(gender) => selectedNode && handleAddChild(selectedNode.id, gender)}
+            onAddSibling={(gender) => selectedNode && handleAddSibling(selectedNode.id, gender)}
             onAddParentAbove={() => selectedNode && handleAddParentAbove(selectedNode.id)}
+            onInsertParentForChildren={() =>
+              selectedNode && handleInsertParentForChildren(selectedNode.id)
+            }
             onMoveSibling={handleMoveSibling}
             onDeleteBranch={handleDeleteBranch}
           />
@@ -1182,13 +1252,33 @@ export function App() {
       {fixIssues !== null && (
         <FixLineageModal
           detectedIssues={fixIssues}
+          hasLegacyIssues={fixIssues.length > 0}
           onApply={applyFixOlderLineage}
+          onSkip={skipPendingImport}
           onClose={() => {
+            if (pendingFixImport) {
+              notify(`Cancelled opening ${pendingFixImport.label}.`);
+            }
             setFixIssues(null);
-            setOpenFixReport(null);
+            setPendingFixImport(null);
           }}
         />
       )}
+
+      {insertParentModalState && (() => {
+        const parentNode = findNode(activeRoot, insertParentModalState.parentId);
+        if (!parentNode || parentNode.children.length === 0) return null;
+        return (
+          <InsertParentModal
+            parentName={parentNode.primary.name}
+            candidates={parentNode.children}
+            initialSelectedIds={parentNode.children.map((c) => c.id)}
+            focusChildId={insertParentModalState.focusChildId}
+            onConfirm={handleConfirmInsertParent}
+            onClose={() => setInsertParentModalState(null)}
+          />
+        );
+      })()}
 
       {dialog && <ConfirmModal dialog={dialog} onClose={() => setDialog(null)} />}
     </div>

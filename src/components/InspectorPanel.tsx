@@ -5,6 +5,7 @@ import {
   ArrowUp,
   Calendar,
   Clock,
+  GitBranchPlus,
   MapPin,
   Plus,
   RotateCcw,
@@ -32,7 +33,9 @@ interface InspectorPanelProps {
   onAddSpouse: () => void;
   onRemoveSpouse: () => void;
   onAddChild: (gender?: ChildGender) => void;
+  onAddSibling: (gender: ChildGender) => void;
   onAddParentAbove: () => void;
+  onInsertParentForChildren: () => void;
   onMoveSibling: (dir: -1 | 1) => void;
   onDeleteBranch: () => void;
 }
@@ -406,7 +409,7 @@ const PersonForm: React.FC<{
                       )}
                     </div>
                     <input
-                      value={person.birthOrderCustomKruti ?? toKrutiDev(person.birthOrderCustom || '', undefined, hindiStyle)}
+                      value={person.birthOrderCustomKruti || toKrutiDev(person.birthOrderCustom || '', undefined, hindiStyle)}
                       onChange={(e) => onChange({ birthOrderCustomKruti: e.target.value })}
                       placeholder="Type Unicode Hindi or Kruti Dev"
                       style={{ ...inputStyle, fontFamily: 'Consolas, monospace', fontSize: 11.5 }}
@@ -577,7 +580,9 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   onAddSpouse,
   onRemoveSpouse,
   onAddChild,
+  onAddSibling,
   onAddParentAbove,
+  onInsertParentForChildren,
   onMoveSibling,
   onDeleteBranch,
 }) => {
@@ -676,9 +681,26 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
                   <Plus size={14} /> Add Daughter
                 </button>
               </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <button onClick={() => onAddSibling('son')} style={actionBtn('#f0fdfa', '#0f766e', '#99f6e4')}>
+                  <Plus size={14} /> Add Brother
+                </button>
+                <button onClick={() => onAddSibling('daughter')} style={actionBtn('#fdf2f8', '#9d174d', '#fbcfe8')}>
+                  <Plus size={14} /> Add Sister
+                </button>
+              </div>
               <button onClick={onAddParentAbove} style={actionBtn('#ffffff', '#0369a1', '#bae6fd')}>
                 <ArrowUp size={14} /> Add Parent Above
               </button>
+              {node.children.length > 0 && (
+                <button
+                  onClick={onInsertParentForChildren}
+                  title="Insert a missing father/mother between this card and its existing children"
+                  style={actionBtn('#f0f9ff', '#0369a1', '#7dd3fc')}
+                >
+                  <GitBranchPlus size={14} /> Insert Parent for Children ({node.children.length})
+                </button>
+              )}
             </div>
 
             {siblingPos && siblingPos.total > 1 && (

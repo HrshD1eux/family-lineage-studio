@@ -35,6 +35,21 @@ export const TextImportModal: React.FC<TextImportModalProps> = ({
           </button>
         </div>
 
+        <div
+          style={{
+            marginBottom: 10,
+            padding: '7px 10px',
+            borderRadius: 8,
+            background: '#fffbeb',
+            border: '1px solid #fde68a',
+            fontSize: 11.5,
+            lineHeight: 1.45,
+            color: '#92400e',
+          }}
+        >
+          <strong>Note:</strong> Fields not shown in the outline (custom Hindi Kruti text, Daughter role, DOD, birth time, birth order, living status, and notes) are preserved automatically for lines whose names match existing cards. Renaming or deleting a line resets or removes that card’s extra metadata.
+        </div>
+
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -74,7 +89,7 @@ export const TextImportModal: React.FC<TextImportModalProps> = ({
             </button>
             <button
               onClick={() => {
-                const parsed = parseIndentedText(text, root.primary.origin);
+                const parsed = parseIndentedText(text, root.primary.origin, root);
                 onApply(parsed);
                 onClose();
               }}
